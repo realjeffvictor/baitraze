@@ -7,11 +7,7 @@ class Membership(Base):
 
     id = Column(Integer, primary_key=True, index=True)
 
+    user_id = Column(Integer, ForeignKey("users.id"))
     project_id = Column(Integer, ForeignKey("projects.id"))
 
-    email = Column(String, index=True)
-
-    role = Column(String)  
-    # owner | supplier | viewer
-
-    access_code = Column(String, index=True)
+    role = Column(String)  # owner / viewer / supplier

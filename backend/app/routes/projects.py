@@ -1,70 +1,68 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.database.deps import get_db
+from app.database.database import SessionLocal
 from app.models.project import Project
-from app.models.expense import Expense
+from app.auth.dependencies import get_current_user
+from app.auth.permissions import get_user_role
+from app.auth.rbac import require_role
 
 router = APIRouter()
 
 
-# CREATE PROJECT
-@router.post("/projects")
-def create_project(name: str, description: str, db: Session = Depends(get_db)):
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
 
-    project = Project(name=name, description=description)
+
+# CREATE PROJECT (ANY LOGGED IN USER)
+@router.post("/projects")
+def create_project(
+    name: str,
+    description: str,
+    db: Session = Depends(get_db),
+    user=Depends(get_current_user)
+):
+    project = Project(
+        name=name,
+        description=description,
+        owner_id=user.id
+    )
 
     db.add(project)
     db.commit()
     db.refresh(project)
 
-    return {
-        "id": project.id,
-        "name": project.name,
-        "description": project.description,
-        "access_code": project.access_code
-    }
+    return project
 
 
-# GET ALL PROJECTS
+# GET PROJECTS (ONLY MEMBERS CAN SEE)
 @router.get("/projects")
-def get_projects(db: Session = Depends(get_db)):
-    return db.query(Project).all()
+def get_projects(
+    db: Session = Depends(get_db),
+    user=Depends(get_current_user)
+):
+    return db.query(Project).filter(Project.owner_id == user.id).all()
 
 
-# GET SINGLE PROJECT
+# GET SINGLE PROJECT (OWNER OR VIEWER)
 @router.get("/projects/{project_id}")
-def get_project(project_id: int, db: Session = Depends(get_db)):
+def get_project(
+    project_id: int,
+    db: Session = Depends(get_db),
+    user=Depends(get_current_user)
+):
+
+    role = get_user_role(user.id, project_id)
+
+    if role is None:
+        raise HTTPException(status_code=403, detail="No access to project")
+
+    require_role(role, ["owner", "viewer", "supplier"])
 
     project = db.query(Project).filter(Project.id == project_id).first()
 
-    if not project:
-        raise HTTPException(status_code=404, detail="Project not found")
-
-    expenses = db.query(Expense).filter(Expense.project_id == project_id).all()
-
-    return {
-        "project": {
-            "id": project.id,
-            "name": project.name,
-            "description": project.description,
-            "total_spent": project.total_spent,
-            "access_code": project.access_code
-        },
-        "expenses": expenses
-    }
-
-
-# JOIN PROJECT
-@router.get("/projects/join/{code}")
-def join_project(code: str, db: Session = Depends(get_db)):
-
-    project = db.query(Project).filter(Project.access_code == code).first()
-
-    if not project:
-        raise HTTPException(status_code=404, detail="Invalid access code")
-
-    return {
-        "message": "Access granted",
-        "project": project
-    }
+    return project

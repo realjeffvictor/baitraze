@@ -1,6 +1,5 @@
-from sqlalchemy import Column, Integer, String, Float
+from sqlalchemy import Column, Integer, String, ForeignKey
 from app.database.database import Base
-import uuid
 
 
 class Project(Base):
@@ -11,7 +10,4 @@ class Project(Base):
     name = Column(String)
     description = Column(String)
 
-    total_spent = Column(Float, default=0.0)
-
-    # 🔐 unique access code for sharing/joining project
-    access_code = Column(String, unique=True, index=True, default=lambda: str(uuid.uuid4()))
+    owner_id = Column(Integer, ForeignKey("users.id"))
