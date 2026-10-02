@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Baitraze</title>
+</head>
+<body>
+
+<h1>Baitraze Project Tracker</h1>
+
+<h3>Create Project</h3>
+
+<input id="name" placeholder="Project Name" />
+<input id="desc" placeholder="Description" />
+<button onclick="createProject()">Create</button>
+
+<pre id="output"></pre>
+
+<script>
+async function createProject() {
+    const name = document.getElementById("name").value;
+    const desc = document.getElementById("desc").value;
+
+    const res = await fetch("http://127.0.0.1:8000/projects", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({name, description: desc})
+    });
+
+    const data = await res.json();
+    document.getElementById("output").innerText =
+        JSON.stringify(data, null, 2);
+}
+</script>
+
+</body>
+</html>
