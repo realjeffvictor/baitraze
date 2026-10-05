@@ -6,6 +6,8 @@ from app.models.expense import Expense
 from app.auth.dependencies import get_current_user
 from app.auth.permissions import get_user_role
 from app.auth.rbac import require_role
+from app.auth.roles import require_role, OWNER, SUPPLIER
+from app.auth.auth_bearer import get_current_user
 
 router = APIRouter()
 

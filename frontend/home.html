@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Baitraze Dashboard</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body {
+    margin: 0;
+    font-family: Arial;
+    background: #0f172a;
+    color: white;
+}
+
+/* HEADER */
+.header {
+    background: #1e293b;
+    padding: 15px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+/* LAYOUT */
+.container {
+    padding: 20px;
+}
+
+/* CARDS */
+.cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px;
+}
+
+.card {
+    background: #1e293b;
+    padding: 15px;
+    border-radius: 10px;
+}
+
+.card h3 {
+    margin: 0;
+    color: #38bdf8;
+}
+
+/* CHARTS */
+.charts {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 15px;
+    margin-top: 20px;
+}
+
+.box {
+    background: #1e293b;
+    padding: 15px;
+    border-radius: 10px;
+}
+
+/* LOADING */
+.loading {
+    text-align: center;
+    margin-top: 20px;
+    color: #94a3b8;
+}
+
+@media (max-width: 900px) {
+    .cards, .charts {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="header">
+    <h2>📊 Baitraze Dashboard</h2>
+    <button onclick="logout()">Logout</button>
+</div>
+
+<div class="container">
+
+    <div id="loading" class="loading">Loading dashboard...</div>
+
+    <!-- CARDS -->
+    <div class="cards">
+        <div class="card">
+            <h3>Total Expenses</h3>
+            <p id="expenses">₦0</p>
+        </div>
+
+        <div class="card">
+            <h3>Total Payments</h3>
+            <p id="payments">₦0</p>
+        </div>
+
+        <div class="card">
+            <h3>Balance</h3>
+            <p id="balance">₦0</p>
+        </div>
+    </div>
+
+    <!-- CHARTS -->
+    <div class="charts">
+
+        <div class="box">
+            <h3>Expense Trend</h3>
+            <canvas id="lineChart"></canvas>
+        </div>
+
+        <div class="box">
+            <h3>Overview</h3>
+            <canvas id="barChart"></canvas>
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+const API = "https://baitraze.onrender.com";
+const token = localStorage.getItem("token");
+
+if (!token) window.location.href = "index.html";
+
+function logout() {
+    localStorage.removeItem("token");
+    window.location.href = "index.html";
+}
+
+// ---------------- SAFE FETCH ----------------
+async function loadDashboard() {
+    try {
+
+        const res = await fetch(`${API}/reports/summary`, {
+            headers: { Authorization: `Bearer ${token}` }
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) throw new Error("API failed");
+
+        const expenses = data.total_expenses || 0;
+        const payments = data.total_payments || 0;
+        const balance = payments - expenses;
+
+        document.getElementById("expenses").innerText = "₦" + expenses;
+        document.getElementById("payments").innerText = "₦" + payments;
+        document.getElementById("balance").innerText = "₦" + balance;
+
+        renderLine(data.monthly_expenses || []);
+        renderBar(expenses, payments);
+
+    } catch (err) {
+        console.log(err);
+        alert("Failed to load dashboard data");
+    } finally {
+        document.getElementById("loading").style.display = "none";
+    }
+}
+
+// ---------------- LINE CHART ----------------
+function renderLine(data) {
+
+    const labels = data.map(d => d.month || "N/A");
+    const values = data.map(d => d.total || 0);
+
+    new Chart(document.getElementById("lineChart"), {
+        type: "line",
+        data: {
+            labels,
+            datasets: [{
+                label: "Expenses",
+                data: values,
+                borderColor: "#38bdf8",
+                backgroundColor: "rgba(56,189,248,0.2)",
+                fill: true
+            }]
+        }
+    });
+}
+
+// ---------------- BAR CHART ----------------
+function renderBar(expenses, payments) {
+
+    new Chart(document.getElementById("barChart"), {
+        type: "bar",
+        data: {
+            labels: ["Expenses", "Payments"],
+            datasets: [{
+                data: [expenses, payments],
+                backgroundColor: ["#ef4444", "#22c55e"]
+            }]
+        }
+    });
+}
+
+loadDashboard();
+
+</script>
+
+</body>
+</html>

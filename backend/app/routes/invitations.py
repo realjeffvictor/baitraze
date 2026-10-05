@@ -1,144 +1,100 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-import uuid
 
-from app.database.database import SessionLocal
+from app.database.deps import get_db
+from app.auth.auth_bearer import get_current_user
+from app.auth.roles import require_role, OWNER, VIEWER, SUPPLIER
+
 from app.models.invitation import Invitation
-from app.models.project import Project
-from app.models.membership import Membership
-from app.models.user import User
-from app.auth.dependencies import get_current_user
+from app.models.membership import ProjectMember
 
-router = APIRouter(prefix="/invitations", tags=["Invitations"])
+from app.schemas.invitation import InviteCreate
 
-
-# ----------------------------
-# DB SESSION
-# ----------------------------
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
+router = APIRouter()
 
 
-# ----------------------------
-# SEND INVITATION (OWNER ONLY)
-# ----------------------------
+# ---------------- SEND INVITE ----------------
 @router.post("/invite")
-def invite_user(
-    project_id: int,
-    email: str,
-    role: str,
+def send_invite(
+    data: InviteCreate,
     db: Session = Depends(get_db),
-    user=Depends(get_current_user)
+    current_user=Depends(get_current_user)
 ):
 
-    project = db.query(Project).filter(
-        Project.id == project_id,
-        Project.owner_id == user.id
-    ).first()
-
-    if not project:
-        raise HTTPException(status_code=403, detail="Not allowed")
-
-    token = str(uuid.uuid4())
+    require_role(current_user, [OWNER])
 
     invite = Invitation(
-        email=email,
-        role=role,
-        project_id=project_id,
-        token=token,
+        email=data.email,
+        role=data.role,
+        project_id=data.project_id,
+        inviter_id=current_user["user_id"],
         status="pending"
     )
 
     db.add(invite)
     db.commit()
-    db.refresh(invite)
 
-    print("===================================")
-    print("INVITATION SENT")
-    print(f"Email: {email}")
-    print(f"Role: {role}")
-    print(f"Accept: http://127.0.0.1:8000/invitations/accept/{token}")
-    print(f"Decline: http://127.0.0.1:8000/invitations/decline/{token}")
-    print("===================================")
-
-    return {"message": "Invitation sent", "token": token}
+    return {"message": "Invite sent", "invite_id": invite.id}
 
 
-# ----------------------------
-# ACCEPT INVITATION → CREATE MEMBERSHIP
-# ----------------------------
-@router.get("/accept/{token}")
+# ---------------- ACCEPT INVITE ----------------
+@router.post("/invite/accept")
 def accept_invite(
-    token: str,
+    data: dict,
     db: Session = Depends(get_db)
 ):
 
     invite = db.query(Invitation).filter(
-        Invitation.token == token
+        Invitation.id == data["invitation_id"]
     ).first()
 
     if not invite:
-        raise HTTPException(status_code=404, detail="Invalid invitation")
+        raise HTTPException(status_code=404, detail="Invite not found")
 
-    if invite.status != "pending":
-        return {"message": "Already processed"}
-
-    # find user by email
-    user = db.query(User).filter(User.email == invite.email).first()
-
-    if not user:
-        raise HTTPException(status_code=404, detail="User not registered yet")
-
-    # mark invite accepted
     invite.status = "accepted"
 
-    # CHECK IF MEMBERSHIP EXISTS
-    existing = db.query(Membership).filter(
-        Membership.user_id == user.id,
-        Membership.project_id == invite.project_id
-    ).first()
+    # create membership automatically
+    membership = ProjectMember(
+        user_id=data["user_id"],
+        project_id=invite.project_id,
+        role=invite.role
+    )
 
-    if not existing:
-        membership = Membership(
-            user_id=user.id,
-            project_id=invite.project_id,
-            role=invite.role
-        )
-        db.add(membership)
-
+    db.add(membership)
     db.commit()
 
-    return {
-        "message": "Invitation accepted",
-        "project_id": invite.project_id,
-        "role": invite.role
-    }
+    return {"message": "Invite accepted"}
 
 
-# ----------------------------
-# DECLINE INVITATION
-# ----------------------------
-@router.get("/decline/{token}")
+# ---------------- DECLINE INVITE ----------------
+@router.post("/invite/decline")
 def decline_invite(
-    token: str,
+    data: dict,
     db: Session = Depends(get_db)
 ):
 
     invite = db.query(Invitation).filter(
-        Invitation.token == token
+        Invitation.id == data["invitation_id"]
     ).first()
 
     if not invite:
-        raise HTTPException(status_code=404, detail="Invalid invitation")
-
-    if invite.status != "pending":
-        return {"message": "Already processed"}
+        raise HTTPException(status_code=404, detail="Invite not found")
 
     invite.status = "declined"
     db.commit()
 
-    return {"message": "Invitation declined"}
+    return {"message": "Invite declined"}
+
+
+# ---------------- GET MY INVITES ----------------
+@router.get("/invites")
+def get_invites(
+    email: str,
+    db: Session = Depends(get_db)
+):
+
+    invites = db.query(Invitation).filter(
+        Invitation.email == email
+    ).all()
+
+    return invites

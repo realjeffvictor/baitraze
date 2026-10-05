@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
-from datetime import datetime, timedelta
+from datetime import datetime
+from collections import defaultdict
 
 from app.database.database import SessionLocal
 from app.models.expense import Expense
@@ -23,21 +24,63 @@ def get_db():
         db.close()
 
 
-# ----------------------------
-# PROJECT REPORT
-# ----------------------------
+# ============================================================
+# ✅ REAL ANALYTICS DASHBOARD SUMMARY
+# ============================================================
+@router.get("/summary")
+def dashboard_summary(
+    db: Session = Depends(get_db),
+    user=Depends(get_current_user)
+):
+
+    expenses = db.query(Expense).all()
+    payments = db.query(Payment).all()
+
+    # ----------------------------
+    # TOTALS
+    # ----------------------------
+    total_expense = sum(e.quantity * e.unit_price for e in expenses)
+    total_payment = sum(p.amount for p in payments)
+
+    # ----------------------------
+    # REAL MONTHLY ANALYTICS
+    # ----------------------------
+    monthly_data = defaultdict(float)
+
+    for e in expenses:
+
+        # protect against missing date
+        if not e.created_at:
+            continue
+
+        month_key = e.created_at.strftime("%b %Y")  
+        monthly_data[month_key] += e.quantity * e.unit_price
+
+    # convert dict → sorted list
+    monthly_expenses = [
+        {"month": k, "total": round(v, 2)}
+        for k, v in sorted(monthly_data.items(), key=lambda x: x[0])
+    ]
+
+    return {
+        "total_expenses": round(total_expense, 2),
+        "total_payments": round(total_payment, 2),
+        "monthly_expenses": monthly_expenses
+    }
+
+
+# ============================================================
+# PROJECT REPORT (UNCHANGED - YOUR EXISTING LOGIC)
+# ============================================================
 @router.get("/project/{project_id}")
 def project_report(
     project_id: int,
-    period: str = "all",   # all | daily | weekly | monthly
+    period: str = "all",
     item: str = None,
     db: Session = Depends(get_db),
     user=Depends(get_current_user)
 ):
 
-    # ----------------------------
-    # ROLE CHECK
-    # ----------------------------
     role = get_user_role(user.id, project_id)
 
     if role is None:
@@ -46,65 +89,46 @@ def project_report(
     require_role(role, ["owner", "viewer", "supplier"])
 
     # ----------------------------
-    # TIME FILTER SETUP
+    # TIME FILTER
     # ----------------------------
+    from datetime import timedelta
     now = datetime.utcnow()
 
     if period == "daily":
         start_date = now - timedelta(days=1)
-
     elif period == "weekly":
         start_date = now - timedelta(days=7)
-
     elif period == "monthly":
         start_date = now - timedelta(days=30)
-
     else:
         start_date = None
 
     # ----------------------------
-    # BASE QUERIES
+    # FILTER QUERIES
     # ----------------------------
-    expenses_query = db.query(Expense).filter(
-        Expense.project_id == project_id
-    )
+    expenses_query = db.query(Expense).filter(Expense.project_id == project_id)
+    payments_query = db.query(Payment).filter(Payment.project_id == project_id)
 
-    payments_query = db.query(Payment).filter(
-        Payment.project_id == project_id
-    )
-
-    # ----------------------------
-    # APPLY DATE FILTER (REAL FIX)
-    # ----------------------------
     if start_date:
-        expenses_query = expenses_query.filter(
-            Expense.created_at >= start_date
-        )
+        expenses_query = expenses_query.filter(Expense.created_at >= start_date)
+        payments_query = payments_query.filter(Payment.created_at >= start_date)
 
-        payments_query = payments_query.filter(
-            Payment.created_at >= start_date
-        )
-
-    # ----------------------------
-    # ITEM FILTER
-    # ----------------------------
     if item:
-        expenses_query = expenses_query.filter(
-            Expense.item_name.ilike(f"%{item}%")
-        )
+        expenses_query = expenses_query.filter(Expense.item_name.ilike(f"%{item}%"))
 
     expenses = expenses_query.all()
     payments = payments_query.all()
 
     # ----------------------------
-    # TOTAL CALCULATIONS
+    # TOTALS
     # ----------------------------
     total_expense = sum(e.quantity * e.unit_price for e in expenses)
     total_payment = sum(p.amount for p in payments)
+
     balance = total_payment - total_expense
 
     # ----------------------------
-    # ITEM BREAKDOWN
+    # BREAKDOWN
     # ----------------------------
     breakdown = {}
 
@@ -120,9 +144,6 @@ def project_report(
         breakdown[name]["quantity"] += e.quantity
         breakdown[name]["total_cost"] += e.quantity * e.unit_price
 
-    # ----------------------------
-    # RESPONSE
-    # ----------------------------
     return {
         "project_id": project_id,
         "period": period,
@@ -135,7 +156,6 @@ def project_report(
         },
 
         "item_breakdown": breakdown,
-
         "expenses": expenses,
         "payments": payments
     }

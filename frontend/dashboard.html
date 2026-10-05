@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Dashboard - Baitraze</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="left-panel">
+        <h1>Dashboard</h1>
+
+        <p>Welcome to your financial control center</p>
+
+        <button onclick="logout()">Logout</button>
+    </div>
+
+    <div class="right-panel">
+        <div class="auth-box">
+
+            <h2>Quick Actions</h2>
+
+            <button>Create Project</button>
+            <button>Add Expense</button>
+            <button>View Reports</button>
+            <button onclick="downloadPDF()">Download PDF</button>
+
+        </div>
+    </div>
+
+</div>
+
+<script>
+function logout() {
+    localStorage.removeItem("token");
+    window.location.href = "/index.html";
+}
+
+function downloadPDF() {
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+        alert("Login required");
+        return;
+    }
+
+    window.open("https://baitraze.onrender.com/pdf/project/1", "_blank");
+}
+</script>
+
+</body>
+</html>

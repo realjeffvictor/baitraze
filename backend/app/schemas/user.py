@@ -1,20 +1,23 @@
 from pydantic import BaseModel, EmailStr
 
 
+# ---------------- SIGNUP ----------------
 class UserCreate(BaseModel):
-    full_name: str
+    name: str
     email: EmailStr
     password: str
 
 
+# ---------------- LOGIN ----------------
 class UserLogin(BaseModel):
     email: EmailStr
     password: str
 
 
-class UserResponse(BaseModel):
+# ---------------- RESPONSE ----------------
+class UserOut(BaseModel):
     id: int
-    full_name: str
+    name: str
     email: EmailStr
 
     class Config:

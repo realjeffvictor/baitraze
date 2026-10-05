@@ -1,68 +1,70 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
-from app.database.database import SessionLocal
+from app.database.deps import get_db
 from app.models.project import Project
-from app.auth.dependencies import get_current_user
-from app.auth.permissions import get_user_role
-from app.auth.rbac import require_role
+from app.models.membership import ProjectMember
+from app.schemas.project import ProjectCreate
+
+from app.auth.auth_bearer import get_current_user
+from app.auth.roles import require_role, OWNER, VIEWER, SUPPLIER
 
 router = APIRouter()
 
 
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
-
-
-# CREATE PROJECT (ANY LOGGED IN USER)
+# ---------------- CREATE PROJECT (OWNER ONLY) ----------------
 @router.post("/projects")
 def create_project(
-    name: str,
-    description: str,
+    data: ProjectCreate,
     db: Session = Depends(get_db),
-    user=Depends(get_current_user)
+    current_user=Depends(get_current_user)
 ):
+
+    require_role(current_user, [OWNER])
+
+    owner_id = current_user["user_id"]
+
     project = Project(
-        name=name,
-        description=description,
-        owner_id=user.id
+        name=data.name,
+        owner_id=owner_id
     )
 
     db.add(project)
     db.commit()
     db.refresh(project)
 
-    return project
+    # auto assign owner
+    member = ProjectMember(
+        user_id=owner_id,
+        project_id=project.id,
+        role=OWNER
+    )
+
+    db.add(member)
+    db.commit()
+
+    return {
+        "message": "Project created",
+        "project_id": project.id
+    }
 
 
-# GET PROJECTS (ONLY MEMBERS CAN SEE)
+# ---------------- GET PROJECTS (ALL ROLES) ----------------
 @router.get("/projects")
 def get_projects(
     db: Session = Depends(get_db),
-    user=Depends(get_current_user)
-):
-    return db.query(Project).filter(Project.owner_id == user.id).all()
-
-
-# GET SINGLE PROJECT (OWNER OR VIEWER)
-@router.get("/projects/{project_id}")
-def get_project(
-    project_id: int,
-    db: Session = Depends(get_db),
-    user=Depends(get_current_user)
+    current_user=Depends(get_current_user)
 ):
 
-    role = get_user_role(user.id, project_id)
+    require_role(current_user, [OWNER, VIEWER, SUPPLIER])
 
-    if role is None:
-        raise HTTPException(status_code=403, detail="No access to project")
+    user_id = current_user["user_id"]
 
-    require_role(role, ["owner", "viewer", "supplier"])
+    projects = (
+        db.query(Project)
+        .join(ProjectMember)
+        .filter(ProjectMember.user_id == user_id)
+        .all()
+    )
 
-    project = db.query(Project).filter(Project.id == project_id).first()
-
-    return project
+    return projects
