@@ -2,7 +2,7 @@ from fastapi import APIRouter, HTTPException, Depends
 from sqlalchemy.orm import Session
 from app.schemas.user import UserCreate, UserLogin
 from app.models.user import User
-from app.database import get_db
+from app.database.deps import get_db
 from passlib.context import CryptContext
 import jwt
 import datetime
