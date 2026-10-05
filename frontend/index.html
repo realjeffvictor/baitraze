@@ -89,7 +89,9 @@ window.onload = function () {
 async function signup() {
     const res = await fetch(`${API}/signup`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+            "Content-Type": "application/json"
+        },
         body: JSON.stringify({
             email: email.value,
             password: password.value
@@ -99,11 +101,19 @@ async function signup() {
     const data = await res.json();
 
     if (!res.ok) {
-        alert(data.detail || "Signup failed");
+        // 🔥 SAFE ERROR HANDLING (fixes [object Object])
+        const errorMessage =
+            typeof data.detail === "string"
+                ? data.detail
+                : Array.isArray(data.detail)
+                ? data.detail.map(e => e.msg || JSON.stringify(e)).join(", ")
+                : JSON.stringify(data.detail);
+
+        alert(errorMessage || "Signup failed");
         return;
     }
 
-    alert("Signup successful. Now login.");
+    alert("Signup successful. Please login.");
 }
 
 /* ---------------- LOGIN ---------------- */
