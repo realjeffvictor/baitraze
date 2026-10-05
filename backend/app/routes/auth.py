@@ -11,18 +11,20 @@ from app.auth.auth_handler import (
     create_access_token
 )
 
-router = APIRouter()
+router = APIRouter(prefix="/auth", tags=["Auth"])
 
 
 # ---------------- SIGNUP ----------------
 @router.post("/signup")
 def signup(user: UserCreate, db: Session = Depends(get_db)):
 
+    # check if user exists
     existing_user = db.query(User).filter(User.email == user.email).first()
 
     if existing_user:
         raise HTTPException(status_code=400, detail="Email already registered")
 
+    # create user
     new_user = User(
         name=user.name,
         email=user.email,
@@ -34,7 +36,12 @@ def signup(user: UserCreate, db: Session = Depends(get_db)):
     db.refresh(new_user)
 
     return {
-        "message": "User created successfully"
+        "message": "User created successfully",
+        "user": {
+            "id": new_user.id,
+            "name": new_user.name,
+            "email": new_user.email
+        }
     }
 
 
@@ -51,12 +58,11 @@ def login(user: UserLogin, db: Session = Depends(get_db)):
         raise HTTPException(status_code=400, detail="Invalid credentials")
 
     token = create_access_token(
-    data={
-        "user_id": db_user.id,
-        "email": db_user.email,
-        "role": "owner"   # default role (important for now)
-    }
-)
+        data={
+            "user_id": db_user.id,
+            "email": db_user.email
+        }
+    )
 
     return {
         "access_token": token,

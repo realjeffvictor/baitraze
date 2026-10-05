@@ -17,6 +17,7 @@ from app.routes.invitations import router as invite_router
 from app.models.user import User
 from app.models.project import Project
 from app.models.membership import ProjectMember
+from app.schemas.user import UserCreate, UserLogin
 
 
 # ---------------- APP INIT ----------------

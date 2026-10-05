@@ -2,9 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Baitraze Dashboard</title>
-
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<title>Baitraze Auth</title>
 
 <style>
 body {
@@ -12,195 +10,174 @@ body {
     font-family: Arial;
     background: #0f172a;
     color: white;
-}
-
-/* HEADER */
-.header {
-    background: #1e293b;
-    padding: 15px 20px;
     display: flex;
-    justify-content: space-between;
+    justify-content: center;
     align-items: center;
+    height: 100vh;
 }
 
-/* LAYOUT */
 .container {
-    padding: 20px;
-}
-
-/* CARDS */
-.cards {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 15px;
-}
-
-.card {
+    width: 420px;
     background: #1e293b;
-    padding: 15px;
-    border-radius: 10px;
+    padding: 25px;
+    border-radius: 12px;
 }
 
-.card h3 {
-    margin: 0;
-    color: #38bdf8;
-}
-
-/* CHARTS */
-.charts {
-    display: grid;
-    grid-template-columns: 2fr 1fr;
-    gap: 15px;
-    margin-top: 20px;
-}
-
-.box {
-    background: #1e293b;
-    padding: 15px;
-    border-radius: 10px;
-}
-
-/* LOADING */
-.loading {
+h2 {
     text-align: center;
-    margin-top: 20px;
-    color: #94a3b8;
 }
 
-@media (max-width: 900px) {
-    .cards, .charts {
-        grid-template-columns: 1fr;
-    }
+input {
+    width: 100%;
+    padding: 10px;
+    margin: 8px 0;
+    border-radius: 6px;
+    border: none;
+}
+
+button {
+    width: 100%;
+    padding: 10px;
+    background: #38bdf8;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.toggle {
+    text-align: center;
+    margin-top: 10px;
+    color: #38bdf8;
+    cursor: pointer;
+}
+
+#error {
+    color: red;
+    font-size: 13px;
 }
 </style>
 </head>
 
 <body>
 
-<div class="header">
-    <h2>📊 Baitraze Dashboard</h2>
-    <button onclick="logout()">Logout</button>
-</div>
-
 <div class="container">
 
-    <div id="loading" class="loading">Loading dashboard...</div>
+<h2 id="title">Login</h2>
 
-    <!-- CARDS -->
-    <div class="cards">
-        <div class="card">
-            <h3>Total Expenses</h3>
-            <p id="expenses">₦0</p>
-        </div>
+<input id="name" placeholder="Full Name" style="display:none;">
+<input id="email" placeholder="Email">
+<input id="password" type="password" placeholder="Password">
+<input id="confirm" type="password" placeholder="Confirm Password" style="display:none;">
 
-        <div class="card">
-            <h3>Total Payments</h3>
-            <p id="payments">₦0</p>
-        </div>
+<div id="error"></div>
 
-        <div class="card">
-            <h3>Balance</h3>
-            <p id="balance">₦0</p>
-        </div>
-    </div>
+<button onclick="submitForm()">Submit</button>
 
-    <!-- CHARTS -->
-    <div class="charts">
-
-        <div class="box">
-            <h3>Expense Trend</h3>
-            <canvas id="lineChart"></canvas>
-        </div>
-
-        <div class="box">
-            <h3>Overview</h3>
-            <canvas id="barChart"></canvas>
-        </div>
-
-    </div>
+<div class="toggle" onclick="toggle()">
+    <span id="toggleText">Don't have an account? Sign up</span>
+</div>
 
 </div>
 
 <script>
 
-const API = "https://baitraze.onrender.com";
-const token = localStorage.getItem("token");
+const API = "https://baitraze.onrender.com";  // YOUR BACKEND URL
 
-if (!token) window.location.href = "index.html";
+let isLogin = true;
 
-function logout() {
-    localStorage.removeItem("token");
-    window.location.href = "index.html";
+// ---------------- TOGGLE UI ----------------
+function toggle() {
+    isLogin = !isLogin;
+
+    document.getElementById("title").innerText = isLogin ? "Login" : "Create Account";
+    document.getElementById("name").style.display = isLogin ? "none" : "block";
+    document.getElementById("confirm").style.display = isLogin ? "none" : "block";
+
+    document.getElementById("toggleText").innerText =
+        isLogin ? "Don't have an account? Sign up" : "Already have an account? Login";
+
+    document.getElementById("error").innerText = "";
 }
 
-// ---------------- SAFE FETCH ----------------
-async function loadDashboard() {
+// ---------------- ERROR HANDLER ----------------
+function showError(msg) {
+    document.getElementById("error").innerText = msg;
+}
+
+// ---------------- SUBMIT (LOGIN / SIGNUP) ----------------
+async function submitForm() {
+
+    showError("");
+
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value.trim();
+
+    if (!email || !password) {
+        return showError("Email and password required");
+    }
+
     try {
 
-        const res = await fetch(`${API}/reports/summary`, {
-            headers: { Authorization: `Bearer ${token}` }
-        });
+        // ================= LOGIN =================
+        if (isLogin) {
 
-        const data = await res.json();
+            const res = await fetch(`${API}/auth/login`, {   // ✅ FIXED HERE
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({ email, password })
+            });
 
-        if (!res.ok) throw new Error("API failed");
+            const data = await res.json();
 
-        const expenses = data.total_expenses || 0;
-        const payments = data.total_payments || 0;
-        const balance = payments - expenses;
+            if (!res.ok) {
+                return showError(data.detail || "Login failed");
+            }
 
-        document.getElementById("expenses").innerText = "₦" + expenses;
-        document.getElementById("payments").innerText = "₦" + payments;
-        document.getElementById("balance").innerText = "₦" + balance;
+            localStorage.setItem("token", data.access_token);
+            window.location.href = "home.html";
 
-        renderLine(data.monthly_expenses || []);
-        renderBar(expenses, payments);
+        }
+
+        // ================= SIGNUP =================
+        else {
+
+            const name = document.getElementById("name").value.trim();
+            const confirm = document.getElementById("confirm").value.trim();
+
+            if (!name || !confirm) {
+                return showError("All fields required");
+            }
+
+            if (password !== confirm) {
+                return showError("Passwords do not match");
+            }
+
+            const res = await fetch(`${API}/auth/signup`, {   // ✅ FIXED HERE
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({
+                    name,
+                    email,
+                    password
+                })
+            });
+
+            const data = await res.json();
+
+            if (!res.ok) {
+                return showError(data.detail || "Signup failed");
+            }
+
+            alert("Account created. Please login.");
+            toggle();
+        }
 
     } catch (err) {
         console.log(err);
-        alert("Failed to load dashboard data");
-    } finally {
-        document.getElementById("loading").style.display = "none";
+        showError("Network error. Check backend connection.");
     }
 }
-
-// ---------------- LINE CHART ----------------
-function renderLine(data) {
-
-    const labels = data.map(d => d.month || "N/A");
-    const values = data.map(d => d.total || 0);
-
-    new Chart(document.getElementById("lineChart"), {
-        type: "line",
-        data: {
-            labels,
-            datasets: [{
-                label: "Expenses",
-                data: values,
-                borderColor: "#38bdf8",
-                backgroundColor: "rgba(56,189,248,0.2)",
-                fill: true
-            }]
-        }
-    });
-}
-
-// ---------------- BAR CHART ----------------
-function renderBar(expenses, payments) {
-
-    new Chart(document.getElementById("barChart"), {
-        type: "bar",
-        data: {
-            labels: ["Expenses", "Payments"],
-            datasets: [{
-                data: [expenses, payments],
-                backgroundColor: ["#ef4444", "#22c55e"]
-            }]
-        }
-    });
-}
-
-loadDashboard();
 
 </script>
 
