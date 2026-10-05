@@ -1,56 +1,68 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Depends
 from sqlalchemy.orm import Session
-
-from app.database.database import SessionLocal
+from app.schemas.user import UserCreate, UserLogin
 from app.models.user import User
-from app.auth.auth_handler import hash_password, verify_password, create_token
+from app.database import get_db
+from passlib.context import CryptContext
+import jwt
+import datetime
 
 router = APIRouter()
 
+pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
-# SIGNUP
+SECRET_KEY = "baitraze_secret"
+
+
+# ---------------- SIGNUP ----------------
 @router.post("/signup")
-def signup(name: str, email: str, password: str):
-    db: Session = SessionLocal()
+def signup(user: UserCreate, db: Session = Depends(get_db)):
 
-    user_exists = db.query(User).filter(User.email == email).first()
-    if user_exists:
-        raise HTTPException(status_code=400, detail="User already exists")
+    existing = db.query(User).filter(User.email == user.email).first()
+    if existing:
+        raise HTTPException(status_code=400, detail="Email already exists")
 
-    user = User(
-        name=name,
-        email=email,
-        password=hash_password(password)
+    hashed_password = pwd_context.hash(user.password)
+
+    new_user = User(
+        full_name=user.full_name,
+        email=user.email,
+        password=hashed_password
     )
 
-    db.add(user)
+    db.add(new_user)
     db.commit()
-    db.refresh(user)
+    db.refresh(new_user)
 
     return {"message": "User created successfully"}
 
 
-# LOGIN
+# ---------------- LOGIN ----------------
 @router.post("/login")
-def login(email: str, password: str):
-    db: Session = SessionLocal()
+def login(user: UserLogin, db: Session = Depends(get_db)):
 
-    user = db.query(User).filter(User.email == email).first()
+    db_user = db.query(User).filter(User.email == user.email).first()
 
-    if not user:
+    if not db_user:
         raise HTTPException(status_code=400, detail="Invalid credentials")
 
-    if not verify_password(password, user.password):
+    if not pwd_context.verify(user.password, db_user.password):
         raise HTTPException(status_code=400, detail="Invalid credentials")
 
-    token = create_token({"user_id": user.id})
+    token = jwt.encode(
+        {
+            "user_id": db_user.id,
+            "exp": datetime.datetime.utcnow() + datetime.timedelta(hours=24)
+        },
+        SECRET_KEY,
+        algorithm="HS256"
+    )
 
     return {
-        "message": "Login successful",
         "token": token,
         "user": {
-            "id": user.id,
-            "name": user.name,
-            "email": user.email
+            "id": db_user.id,
+            "full_name": db_user.full_name,
+            "email": db_user.email
         }
     }

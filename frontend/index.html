@@ -3,158 +3,239 @@
 <head>
 <meta charset="UTF-8" />
 <title>Baitraze</title>
+
 <style>
-body { font-family: Arial; margin: 0; background: #f4f6f9; }
-
-.sidebar {
-    width: 200px;
-    height: 100vh;
-    background: #111;
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #0f172a;
     color: white;
-    position: fixed;
-    padding: 20px;
 }
 
-.sidebar button {
-    display: block;
-    width: 100%;
-    margin: 10px 0;
-    padding: 10px;
+/* Layout */
+.container {
+    display: flex;
+    height: 100vh;
 }
 
-.main {
-    margin-left: 220px;
-    padding: 20px;
+/* LEFT SIDE */
+.left {
+    flex: 1;
+    padding: 60px;
+    background: linear-gradient(135deg, #0f172a, #1e293b);
 }
 
-.card { display: none; }
+.left h1 {
+    font-size: 42px;
+    margin-bottom: 20px;
+}
 
-.active { display: block; }
+.tagline {
+    color: #38bdf8;
+    margin-bottom: 40px;
+    font-size: 18px;
+}
 
+.feature {
+    margin-bottom: 25px;
+}
+
+.feature h3 {
+    margin: 0;
+    color: #38bdf8;
+}
+
+.feature p {
+    margin: 5px 0 0;
+    color: #cbd5e1;
+}
+
+/* RIGHT SIDE */
+.right {
+    width: 420px;
+    background: white;
+    color: black;
+    padding: 40px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+/* FORM */
 input {
+    width: 100%;
+    padding: 12px;
+    margin: 8px 0;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+}
+
+button {
+    width: 100%;
+    padding: 12px;
+    margin-top: 10px;
+    border: none;
+    background: #2563eb;
+    color: white;
+    cursor: pointer;
+    border-radius: 6px;
+}
+
+button:hover {
+    background: #1d4ed8;
+}
+
+.toggle {
+    margin-top: 15px;
+    text-align: center;
+    color: #2563eb;
+    cursor: pointer;
+}
+
+small {
     display: block;
-    margin: 10px 0;
-    padding: 10px;
-    width: 300px;
+    margin-top: 10px;
+    color: gray;
 }
 </style>
 </head>
 
 <body>
 
-<!-- SIDEBAR -->
-<div class="sidebar">
-    <h3>Baitraze</h3>
-    <button onclick="show('dashboard')">Dashboard</button>
-    <button onclick="logout()">Logout</button>
+<div class="container">
+
+<!-- LEFT PANEL -->
+<div class="left">
+    <h1>Baitraze</h1>
+
+    <div class="tagline">
+        Every naira accounted for. Every transaction trusted.
+    </div>
+
+    <div class="feature">
+        <h3>Track Every Naira</h3>
+        <p>Record purchases, payments, and instalments with precision.</p>
+    </div>
+
+    <div class="feature">
+        <h3>Tamper-Evident Audit</h3>
+        <p>Every change is logged. Disputes are tracked. Trust is built in.</p>
+    </div>
+
+    <div class="feature">
+        <h3>Shared Visibility</h3>
+        <p>Owners and suppliers see controlled real-time access views.</p>
+    </div>
+
+    <div class="feature">
+        <h3>Professional Reports</h3>
+        <p>Daily, weekly, monthly PDFs with financial reconciliation.</p>
+    </div>
 </div>
 
-<!-- MAIN -->
-<div class="main">
+<!-- RIGHT PANEL -->
+<div class="right">
 
-<!-- LOGIN / SIGNUP -->
-<div id="auth" class="card active">
-    <h2>Login / Signup</h2>
+    <!-- LOGIN FORM -->
+    <div id="loginForm">
+        <h2>Login</h2>
+        <input id="loginEmail" placeholder="Email" />
+        <input id="loginPassword" type="password" placeholder="Password" />
+        <button onclick="login()">Login</button>
 
-    <input id="email" placeholder="Email" />
-    <input id="password" type="password" placeholder="Password" />
+        <div class="toggle" onclick="switchToSignup()">
+            Create account
+        </div>
+    </div>
 
-    <button onclick="login()">Login</button>
-    <button onclick="signup()">Signup</button>
-</div>
+    <!-- SIGNUP FORM -->
+    <div id="signupForm" style="display:none;">
+        <h2>Create Account</h2>
 
-<!-- DASHBOARD -->
-<div id="dashboard" class="card">
-    <h2>Dashboard</h2>
-    <p>Welcome to Baitraze</p>
+        <input id="fullName" placeholder="Full Name" />
+        <input id="signupEmail" placeholder="Email" />
+        <input id="signupPassword" type="password" placeholder="Password" />
+        <input id="confirmPassword" type="password" placeholder="Confirm Password" />
+
+        <button onclick="signup()">Create Account</button>
+
+        <div class="toggle" onclick="switchToLogin()">
+            Already have an account? Login
+        </div>
+    </div>
+
+    <small>By continuing, you agree to secure and responsible use of Baitraze.</small>
+
 </div>
 
 </div>
 
 <script>
+
 const API = "https://baitraze.onrender.com";
 
-let token = localStorage.getItem("token") || "";
+/* TOGGLE */
+function switchToSignup() {
+    document.getElementById("loginForm").style.display = "none";
+    document.getElementById("signupForm").style.display = "block";
+}
 
-/* ---------------- AUTH CHECK ---------------- */
-window.onload = function () {
-    if (token) {
-        show('dashboard');
-    } else {
-        show('auth');
-    }
-};
+function switchToLogin() {
+    document.getElementById("signupForm").style.display = "none";
+    document.getElementById("loginForm").style.display = "block";
+}
 
-/* ---------------- SIGNUP ---------------- */
+/* SIGNUP */
 async function signup() {
+
+    if (signupPassword.value !== confirmPassword.value) {
+        alert("Passwords do not match");
+        return;
+    }
+
     const res = await fetch(`${API}/signup`, {
         method: "POST",
-        headers: {
-            "Content-Type": "application/json"
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-            email: email.value,
-            password: password.value
+            full_name: fullName.value,
+            email: signupEmail.value,
+            password: signupPassword.value
         })
     });
 
     const data = await res.json();
 
     if (!res.ok) {
-        // 🔥 SAFE ERROR HANDLING (fixes [object Object])
-        const errorMessage =
-            typeof data.detail === "string"
-                ? data.detail
-                : Array.isArray(data.detail)
-                ? data.detail.map(e => e.msg || JSON.stringify(e)).join(", ")
-                : JSON.stringify(data.detail);
-
-        alert(errorMessage || "Signup failed");
+        alert(JSON.stringify(data.detail));
         return;
     }
 
-    alert("Signup successful. Please login.");
+    alert("Account created successfully");
+    switchToLogin();
 }
 
-/* ---------------- LOGIN ---------------- */
+/* LOGIN */
 async function login() {
     const res = await fetch(`${API}/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-            email: email.value,
-            password: password.value
+            email: loginEmail.value,
+            password: loginPassword.value
         })
     });
 
     const data = await res.json();
 
     if (!res.ok) {
-        alert(data.detail || "Login failed");
+        alert(JSON.stringify(data.detail));
         return;
     }
 
-    token = data.token;
-    localStorage.setItem("token", token);
-
-    show('dashboard');
+    localStorage.setItem("token", data.token);
+    alert("Login successful");
 }
 
-/* ---------------- LOGOUT ---------------- */
-function logout() {
-    token = "";
-    localStorage.removeItem("token");
-    show('auth');
-}
-
-/* ---------------- PAGE CONTROL ---------------- */
-function show(id) {
-    document.querySelectorAll('.card').forEach(c => c.classList.remove('active'));
-    document.getElementById(id).classList.add('active');
-
-    // hide sidebar on auth page
-    document.querySelector('.sidebar').style.display = id === 'auth' ? 'none' : 'block';
-}
 </script>
 
 </body>
