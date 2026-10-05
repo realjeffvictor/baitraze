@@ -12,13 +12,12 @@ body {
     color: white;
 }
 
-/* Layout */
 .container {
     display: flex;
     height: 100vh;
 }
 
-/* LEFT SIDE */
+/* LEFT */
 .left {
     flex: 1;
     padding: 60px;
@@ -27,13 +26,11 @@ body {
 
 .left h1 {
     font-size: 42px;
-    margin-bottom: 20px;
 }
 
 .tagline {
+    margin: 20px 0 40px;
     color: #38bdf8;
-    margin-bottom: 40px;
-    font-size: 18px;
 }
 
 .feature {
@@ -50,7 +47,7 @@ body {
     color: #cbd5e1;
 }
 
-/* RIGHT SIDE */
+/* RIGHT */
 .right {
     width: 420px;
     background: white;
@@ -61,13 +58,12 @@ body {
     justify-content: center;
 }
 
-/* FORM */
 input {
     width: 100%;
     padding: 12px;
     margin: 8px 0;
-    border: 1px solid #ddd;
     border-radius: 6px;
+    border: 1px solid #ddd;
 }
 
 button {
@@ -77,8 +73,8 @@ button {
     border: none;
     background: #2563eb;
     color: white;
-    cursor: pointer;
     border-radius: 6px;
+    cursor: pointer;
 }
 
 button:hover {
@@ -93,8 +89,8 @@ button:hover {
 }
 
 small {
-    display: block;
     margin-top: 10px;
+    display: block;
     color: gray;
 }
 </style>
@@ -104,7 +100,7 @@ small {
 
 <div class="container">
 
-<!-- LEFT PANEL -->
+<!-- LEFT SIDE -->
 <div class="left">
     <h1>Baitraze</h1>
 
@@ -124,31 +120,31 @@ small {
 
     <div class="feature">
         <h3>Shared Visibility</h3>
-        <p>Owners and suppliers see controlled real-time access views.</p>
+        <p>Suppliers and owners see real-time controlled access.</p>
     </div>
 
     <div class="feature">
         <h3>Professional Reports</h3>
-        <p>Daily, weekly, monthly PDFs with financial reconciliation.</p>
+        <p>Daily, weekly, monthly PDF reports with full reconciliation.</p>
     </div>
 </div>
 
-<!-- RIGHT PANEL -->
+<!-- RIGHT SIDE -->
 <div class="right">
 
-    <!-- LOGIN FORM -->
+    <!-- LOGIN -->
     <div id="loginForm">
         <h2>Login</h2>
         <input id="loginEmail" placeholder="Email" />
         <input id="loginPassword" type="password" placeholder="Password" />
         <button onclick="login()">Login</button>
 
-        <div class="toggle" onclick="switchToSignup()">
+        <div class="toggle" onclick="showSignup()">
             Create account
         </div>
     </div>
 
-    <!-- SIGNUP FORM -->
+    <!-- SIGNUP -->
     <div id="signupForm" style="display:none;">
         <h2>Create Account</h2>
 
@@ -159,12 +155,12 @@ small {
 
         <button onclick="signup()">Create Account</button>
 
-        <div class="toggle" onclick="switchToLogin()">
+        <div class="toggle" onclick="showLogin()">
             Already have an account? Login
         </div>
     </div>
 
-    <small>By continuing, you agree to secure and responsible use of Baitraze.</small>
+    <small>By continuing, you agree to use Baitraze responsibly.</small>
 
 </div>
 
@@ -174,66 +170,100 @@ small {
 
 const API = "https://baitraze.onrender.com";
 
-/* TOGGLE */
-function switchToSignup() {
+/* -------- TOGGLE -------- */
+function showSignup() {
     document.getElementById("loginForm").style.display = "none";
     document.getElementById("signupForm").style.display = "block";
 }
 
-function switchToLogin() {
+function showLogin() {
     document.getElementById("signupForm").style.display = "none";
     document.getElementById("loginForm").style.display = "block";
 }
 
-/* SIGNUP */
+/* -------- SIGNUP -------- */
 async function signup() {
+    const fullName = document.getElementById("fullName").value;
+    const email = document.getElementById("signupEmail").value;
+    const password = document.getElementById("signupPassword").value;
+    const confirm = document.getElementById("confirmPassword").value;
 
-    if (signupPassword.value !== confirmPassword.value) {
+    if (!fullName || !email || !password || !confirm) {
+        alert("All fields are required");
+        return;
+    }
+
+    if (password !== confirm) {
         alert("Passwords do not match");
         return;
     }
 
-    const res = await fetch(`${API}/signup`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-            full_name: fullName.value,
-            email: signupEmail.value,
-            password: signupPassword.value
-        })
-    });
+    try {
+        const res = await fetch(`${API}/signup`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                full_name: fullName,
+                email: email,
+                password: password
+            })
+        });
 
-    const data = await res.json();
+        const data = await res.json();
 
-    if (!res.ok) {
-        alert(JSON.stringify(data.detail));
-        return;
+        if (!res.ok) {
+            alert(data.detail || "Signup failed");
+            return;
+        }
+
+        alert("Account created successfully");
+        showLogin();
+
+    } catch (err) {
+        alert("Network error");
+        console.error(err);
     }
-
-    alert("Account created successfully");
-    switchToLogin();
 }
 
-/* LOGIN */
+/* -------- LOGIN -------- */
 async function login() {
-    const res = await fetch(`${API}/login`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-            email: loginEmail.value,
-            password: loginPassword.value
-        })
-    });
+    const email = document.getElementById("loginEmail").value;
+    const password = document.getElementById("loginPassword").value;
 
-    const data = await res.json();
-
-    if (!res.ok) {
-        alert(JSON.stringify(data.detail));
+    if (!email || !password) {
+        alert("Enter email and password");
         return;
     }
 
-    localStorage.setItem("token", data.token);
-    alert("Login successful");
+    try {
+        const res = await fetch(`${API}/login`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                email: email,
+                password: password
+            })
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+            alert(data.detail || "Login failed");
+            return;
+        }
+
+        localStorage.setItem("token", data.token);
+
+        alert("Login successful");
+
+    } catch (err) {
+        alert("Network error");
+        console.error(err);
+    }
 }
 
 </script>
