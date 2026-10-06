@@ -4,13 +4,11 @@ from app.models.membership import Membership
 
 def get_user_role(user_id: int, project_id: int):
     db = SessionLocal()
-
-    membership = db.query(Membership).filter(
-        Membership.user_id == user_id,
-        Membership.project_id == project_id
-    ).first()
-
-    if not membership:
-        return None
-
-    return membership.role
+    try:
+        membership = db.query(Membership).filter(
+            Membership.user_id == user_id,
+            Membership.project_id == project_id
+        ).first()
+        return membership.role if membership else None
+    finally:
+        db.close()

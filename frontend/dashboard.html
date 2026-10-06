@@ -1,54 +1,127 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>Dashboard - Baitraze</title>
-    <link rel="stylesheet" href="style.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#17231f">
+    <title>Dashboard | Baitraze</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="dashboard.css">
 </head>
-
 <body>
+    <div class="app-shell">
+        <aside class="sidebar" aria-label="Main navigation">
+            <a class="brand" href="dashboard.html" aria-label="Baitraze dashboard">
+                <span class="brand-mark" aria-hidden="true">B</span>
+                <span class="brand-copy">baitraze<span>PROJECT FINANCE</span></span>
+            </a>
 
-<div class="container">
+            <div class="sidebar-section">
+                <p class="sidebar-label">WORKSPACE</p>
+                <a class="nav-link is-active" href="#overview" aria-current="page"><span class="nav-mark" aria-hidden="true">01</span> Overview</a>
+            </div>
 
-    <div class="left-panel">
-        <h1>Dashboard</h1>
+            <div class="sidebar-section project-navigation">
+                <div class="sidebar-heading">
+                    <p class="sidebar-label">YOUR PROJECTS</p>
+                    <button id="sidebar-create-project" class="icon-button" type="button" aria-label="Create project" title="Create project">+</button>
+                </div>
+                <div id="project-list" class="project-list" aria-live="polite"></div>
+            </div>
 
-        <p>Welcome to your financial control center</p>
+            <div class="sidebar-footer">
+                <div class="profile-mark" aria-hidden="true">B</div>
+                <div class="profile-copy"><strong>Workspace</strong><span>Project finance</span></div>
+                <button id="logout-button" class="sign-out-button" type="button">Sign out</button>
+            </div>
+        </aside>
 
-        <button onclick="logout()">Logout</button>
+        <main id="overview" class="main-content">
+            <header class="topbar">
+                <div><p class="eyebrow">BAITRAZE <span>/</span> WORKSPACE</p><h1>Project overview</h1></div>
+                <div class="topbar-actions">
+                    <span class="live-indicator"><span></span> Connected</span>
+                    <button id="top-create-project" class="button button-primary" type="button">New project <span aria-hidden="true">+</span></button>
+                </div>
+            </header>
+
+            <section id="empty-state" class="empty-state" hidden>
+                <div class="empty-graphic" aria-hidden="true"><span></span><span></span><span></span></div>
+                <p class="eyebrow">A CLEAR START</p>
+                <h2>Your projects, in one place.</h2>
+                <p class="empty-copy">Create a project to start tracking its costs and reports.</p>
+                <button id="empty-create-project" class="button button-primary" type="button">Create your first project <span aria-hidden="true">+</span></button>
+            </section>
+
+            <div id="workspace-content" class="workspace-content" hidden>
+                <section class="project-toolbar" aria-label="Selected project">
+                    <div class="selected-project-copy"><span class="project-kicker">CURRENT PROJECT</span><h2 id="selected-project-name">Loading project...</h2></div>
+                    <label class="project-picker-label" for="project-picker">Switch project<select id="project-picker" aria-label="Switch project"></select></label>
+                </section>
+
+                <section class="metric-grid" aria-label="Project totals">
+                    <article class="metric metric-spent"><div class="metric-heading"><span>Spent to date</span><span class="metric-dot" aria-hidden="true"></span></div><strong id="total-expenses">$0.00</strong><small>Recorded project expenses</small></article>
+                    <article class="metric metric-paid"><div class="metric-heading"><span>Payments received</span><span class="metric-dot" aria-hidden="true"></span></div><strong id="total-payments">$0.00</strong><small>Payments recorded</small></article>
+                    <article class="metric metric-balance"><div class="metric-heading"><span>Net position</span><span class="metric-dot" aria-hidden="true"></span></div><strong id="project-balance">$0.00</strong><small>Payments less expenses</small></article>
+                </section>
+
+                <section class="action-row" aria-label="Project actions">
+                    <button id="add-expense-button" class="button button-dark" type="button"><span aria-hidden="true">+</span> Add expense</button>
+                    <button id="view-report-button" class="button button-light" type="button">View report <span aria-hidden="true">↗</span></button>
+                    <button id="download-pdf-button" class="button button-light" type="button">Download PDF <span aria-hidden="true">↓</span></button>
+                    <span id="project-status" class="project-status"></span>
+                </section>
+
+                <div class="content-grid">
+                    <section class="activity-section" aria-labelledby="activity-title">
+                        <div class="section-heading"><div><p class="eyebrow">LATEST ENTRIES</p><h2 id="activity-title">Recent expenses</h2></div><span id="expense-count" class="count-label">0 entries</span></div>
+                        <div id="expense-list" class="expense-list" aria-live="polite"></div>
+                    </section>
+                    <aside class="breakdown-section" aria-labelledby="breakdown-title">
+                        <div class="section-heading"><div><p class="eyebrow">WHERE IT GOES</p><h2 id="breakdown-title">Cost breakdown</h2></div></div>
+                        <div id="category-breakdown" class="category-breakdown"></div>
+                        <button id="breakdown-report-button" class="text-link" type="button">Open full report <span aria-hidden="true">→</span></button>
+                    </aside>
+                </div>
+                <footer class="page-footer"><span>BAITRAZE</span><span>Project finances, clearly kept.</span></footer>
+            </div>
+        </main>
     </div>
 
-    <div class="right-panel">
-        <div class="auth-box">
+    <dialog id="project-dialog" class="dialog">
+        <form id="project-form" class="dialog-form">
+            <div class="dialog-heading"><div><p class="eyebrow">WORKSPACE</p><h2>New project</h2></div><button class="dialog-close" type="button" data-close-dialog="project-dialog" aria-label="Close dialog">&times;</button></div>
+            <label for="project-name">Project name</label>
+            <input id="project-name" name="name" type="text" maxlength="120" placeholder="e.g. Riverside renovation" required>
+            <div class="dialog-actions"><button class="button button-light" type="button" data-close-dialog="project-dialog">Cancel</button><button class="button button-primary" type="submit">Create project</button></div>
+        </form>
+    </dialog>
 
-            <h2>Quick Actions</h2>
+    <dialog id="expense-dialog" class="dialog">
+        <form id="expense-form" class="dialog-form">
+            <div class="dialog-heading"><div><p class="eyebrow">PROJECT COST</p><h2>Record an expense</h2></div><button class="dialog-close" type="button" data-close-dialog="expense-dialog" aria-label="Close dialog">&times;</button></div>
+            <p id="expense-project-label" class="form-context"></p>
+            <label for="expense-name">Item or service</label>
+            <input id="expense-name" name="item_name" type="text" maxlength="120" placeholder="e.g. Timber delivery" required>
+            <div class="form-grid">
+                <div><label for="expense-quantity">Quantity</label><input id="expense-quantity" name="quantity" type="number" min="0.01" step="any" value="1" required></div>
+                <div><label for="expense-unit-price">Unit price</label><input id="expense-unit-price" name="unit_price" type="number" min="0" step="0.01" placeholder="0.00" required></div>
+            </div>
+            <label for="expense-category">Category</label>
+            <select id="expense-category" name="category" required><option value="Materials">Materials</option><option value="Labour">Labour</option><option value="Equipment">Equipment</option><option value="Transport">Transport</option><option value="Other">Other</option></select>
+            <div class="dialog-actions"><button class="button button-light" type="button" data-close-dialog="expense-dialog">Cancel</button><button class="button button-primary" type="submit">Save expense</button></div>
+        </form>
+    </dialog>
 
-            <button>Create Project</button>
-            <button>Add Expense</button>
-            <button>View Reports</button>
-            <button onclick="downloadPDF()">Download PDF</button>
-
+    <dialog id="report-dialog" class="dialog report-dialog">
+        <div class="dialog-form">
+            <div class="dialog-heading"><div><p class="eyebrow">PROJECT FINANCE</p><h2 id="report-title">Project report</h2></div><button class="dialog-close" type="button" data-close-dialog="report-dialog" aria-label="Close report">&times;</button></div>
+            <div id="report-content" class="report-content"></div>
         </div>
-    </div>
-
-</div>
-
-<script>
-function logout() {
-    localStorage.removeItem("token");
-    window.location.href = "/index.html";
-}
-
-function downloadPDF() {
-    const token = localStorage.getItem("token");
-
-    if (!token) {
-        alert("Login required");
-        return;
-    }
-
-    window.open("https://baitraze.onrender.com/pdf/project/1", "_blank");
-}
-</script>
-
+    </dialog>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="js/dashboard.js"></script>
 </body>
 </html>

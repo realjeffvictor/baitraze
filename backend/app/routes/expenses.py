@@ -3,10 +3,9 @@ from sqlalchemy.orm import Session
 
 from app.database.database import SessionLocal
 from app.models.expense import Expense
-from app.auth.dependencies import get_current_user
 from app.auth.permissions import get_user_role
-from app.auth.rbac import require_role
-from app.auth.roles import require_role, OWNER, SUPPLIER
+from app.auth.rbac import require_role as require_project_role
+from app.auth.roles import OWNER, SUPPLIER
 from app.auth.auth_bearer import get_current_user
 
 router = APIRouter()
@@ -31,13 +30,13 @@ def add_expense(
     user=Depends(get_current_user)
 ):
 
-    role = get_user_role(user.id, project_id)
+    role = get_user_role(user["user_id"], project_id)
 
     if role is None:
         raise HTTPException(status_code=403, detail="No access")
 
     # ONLY OWNER OR SUPPLIER CAN ADD EXPENSES
-    require_role(role, ["owner", "supplier"])
+    require_project_role(role, [OWNER, SUPPLIER])
 
     expense = Expense(
         project_id=project_id,

@@ -7,20 +7,18 @@ from app.models.membership import ProjectMember
 from app.schemas.project import ProjectCreate
 
 from app.auth.auth_bearer import get_current_user
-from app.auth.roles import require_role, OWNER, VIEWER, SUPPLIER
+from app.auth.roles import OWNER
 
 router = APIRouter()
 
 
-# ---------------- CREATE PROJECT (OWNER ONLY) ----------------
+# ---------------- CREATE PROJECT ----------------
 @router.post("/projects")
 def create_project(
     data: ProjectCreate,
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user)
 ):
-
-    require_role(current_user, [OWNER])
 
     owner_id = current_user["user_id"]
 
@@ -55,8 +53,6 @@ def get_projects(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user)
 ):
-
-    require_role(current_user, [OWNER, VIEWER, SUPPLIER])
 
     user_id = current_user["user_id"]
 
