@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
+from sqlalchemy import func
 
 from app.database.deps import get_db
 from app.models.user import User
@@ -17,9 +18,10 @@ router = APIRouter(prefix="/auth", tags=["Auth"])
 # ---------------- SIGNUP ----------------
 @router.post("/signup")
 def signup(user: UserCreate, db: Session = Depends(get_db)):
+    email = user.email.strip().lower()
 
     # check if user exists
-    existing_user = db.query(User).filter(User.email == user.email).first()
+    existing_user = db.query(User).filter(func.lower(User.email) == email).first()
 
     if existing_user:
         raise HTTPException(status_code=400, detail="Email already registered")
@@ -27,7 +29,7 @@ def signup(user: UserCreate, db: Session = Depends(get_db)):
     # create user
     new_user = User(
         name=user.name,
-        email=user.email,
+        email=email,
         password=hash_password(user.password)
     )
 
@@ -48,8 +50,9 @@ def signup(user: UserCreate, db: Session = Depends(get_db)):
 # ---------------- LOGIN ----------------
 @router.post("/login")
 def login(user: UserLogin, db: Session = Depends(get_db)):
+    email = user.email.strip().lower()
 
-    db_user = db.query(User).filter(User.email == user.email).first()
+    db_user = db.query(User).filter(func.lower(User.email) == email).first()
 
     if not db_user:
         raise HTTPException(status_code=400, detail="Invalid credentials")
