@@ -20,7 +20,7 @@ async function signup() {
     }
 
     try {
-        const res = await apiRequest("/signup", "POST", {
+        const res = await apiRequest("/auth/signup", "POST", {
             name,
             email,
             password
@@ -47,7 +47,7 @@ async function login() {
     }
 
     try {
-        const res = await apiRequest("/login", "POST", {
+        const res = await apiRequest("/auth/login", "POST", {
             email,
             password
         });
