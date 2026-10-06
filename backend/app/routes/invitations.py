@@ -8,7 +8,7 @@ from app.auth.roles import require_role, OWNER, VIEWER, SUPPLIER
 from app.models.invitation import Invitation
 from app.models.membership import ProjectMember
 
-from app.schemas.invitation import InviteCreate
+from app.schemas.invitations import InvitationCreate
 
 router = APIRouter()
 
@@ -16,7 +16,7 @@ router = APIRouter()
 # ---------------- SEND INVITE ----------------
 @router.post("/invite")
 def send_invite(
-    data: InviteCreate,
+    data: InvitationCreate,
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user)
 ):

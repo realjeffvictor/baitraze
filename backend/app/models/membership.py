@@ -17,3 +17,6 @@ class ProjectMember(Base):
 
     user = relationship("User", backref="memberships")
     project = relationship("Project", backref="members")
+
+
+Membership = ProjectMember
