@@ -3,6 +3,8 @@ import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from sqlalchemy import inspect, text
+
 from app.database.database import engine, Base
 
 # routes
@@ -27,6 +29,24 @@ app = FastAPI(title="Baitraze API")
 # ---------------- DATABASE INIT ----------------
 # Creates tables automatically on deploy (FIXES "no such table")
 Base.metadata.create_all(bind=engine)
+column_migrations = {
+    "projects": {"currency": "VARCHAR(3) NOT NULL DEFAULT 'USD'"},
+    "project_members": {"scope_item": "VARCHAR"},
+    "payments": {"item_name": "VARCHAR"},
+    "invitations": {
+        "inviter_id": "INTEGER REFERENCES users(id)",
+        "item_name": "VARCHAR",
+        "access_code_hash": "VARCHAR(64)",
+        "code_attempts": "INTEGER NOT NULL DEFAULT 0",
+        "expires_at": "TIMESTAMP",
+    },
+}
+for table_name, columns in column_migrations.items():
+    existing_columns = {column["name"] for column in inspect(engine).get_columns(table_name)}
+    for column_name, column_type in columns.items():
+        if column_name not in existing_columns:
+            with engine.begin() as connection:
+                connection.execute(text(f"ALTER TABLE {table_name} ADD COLUMN {column_name} {column_type}"))
 
 
 # ---------------- CORS ----------------

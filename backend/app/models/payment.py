@@ -13,6 +13,7 @@ class Payment(Base):
 
     amount = Column(Float, nullable=False)
     method = Column(String)
+    item_name = Column(String, nullable=True)
 
     # ✅ IMPORTANT: enables report filtering
     created_at = Column(DateTime, default=datetime.utcnow)

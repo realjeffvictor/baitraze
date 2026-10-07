@@ -24,6 +24,7 @@ def create_project(
 
     project = Project(
         name=data.name,
+        currency=data.currency,
         owner_id=owner_id
     )
 
@@ -43,7 +44,8 @@ def create_project(
 
     return {
         "message": "Project created",
-        "project_id": project.id
+        "project_id": project.id,
+        "currency": project.currency,
     }
 
 
@@ -60,7 +62,24 @@ def get_projects(
         db.query(Project)
         .join(ProjectMember)
         .filter(ProjectMember.user_id == user_id)
+        .distinct()
         .all()
     )
 
-    return projects
+    project_rows = []
+    for project in projects:
+        memberships = db.query(ProjectMember).filter(
+            ProjectMember.user_id == user_id,
+            ProjectMember.project_id == project.id,
+        ).all()
+        role = next((name for name in (OWNER, "viewer", "supplier") if any(member.role == name for member in memberships)), None)
+        project_rows.append({
+            "id": project.id,
+            "name": project.name,
+            "currency": project.currency,
+            "owner_id": project.owner_id,
+            "role": role,
+            "supplier_items": [member.scope_item for member in memberships if member.role == "supplier" and member.scope_item],
+        })
+
+    return project_rows

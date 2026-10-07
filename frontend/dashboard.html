@@ -26,7 +26,7 @@
             <div class="sidebar-section project-navigation">
                 <div class="sidebar-heading">
                     <p class="sidebar-label">YOUR PROJECTS</p>
-                    <button id="sidebar-create-project" class="icon-button" type="button" aria-label="Create project" title="Create project">+</button>
+                    <button id="sidebar-create-project" class="icon-button project-create-control" type="button" aria-label="Create project" title="Create project">+</button>
                 </div>
                 <div id="project-list" class="project-list" aria-live="polite"></div>
             </div>
@@ -43,7 +43,7 @@
                 <div><p class="eyebrow">BAITRAZE <span>/</span> WORKSPACE</p><h1>Project overview</h1></div>
                 <div class="topbar-actions">
                     <span class="live-indicator"><span></span> Connected</span>
-                    <button id="top-create-project" class="button button-primary" type="button">New project <span aria-hidden="true">+</span></button>
+                    <button id="top-create-project" class="button button-primary project-create-control" type="button">New project <span aria-hidden="true">+</span></button>
                 </div>
             </header>
 
@@ -55,7 +55,17 @@
                 <button id="empty-create-project" class="button button-primary" type="button">Create your first project <span aria-hidden="true">+</span></button>
             </section>
 
+            <section id="invitation-inbox" class="invitation-inbox" aria-labelledby="invitation-inbox-title" hidden>
+                <div class="section-heading"><div><p class="eyebrow">PROJECT ACCESS</p><h2 id="invitation-inbox-title">Invitations</h2></div></div>
+                <div id="invitation-list" class="invitation-list"></div>
+            </section>
+
             <div id="workspace-content" class="workspace-content" hidden>
+                <section id="supplier-workspace" class="supplier-workspace" aria-labelledby="supplier-workspace-title" hidden>
+                    <div class="section-heading"><div><p class="eyebrow">SUPPLIER ACCESS</p><h2 id="supplier-workspace-title">Your assigned items</h2></div></div>
+                    <div id="supplier-item-list" class="supplier-item-list"></div>
+                </section>
+
                 <section class="project-toolbar" aria-label="Selected project">
                     <div class="selected-project-copy"><span class="project-kicker">CURRENT PROJECT</span><h2 id="selected-project-name">Loading project...</h2></div>
                     <label class="project-picker-label" for="project-picker">Switch project<select id="project-picker" aria-label="Switch project"></select></label>
@@ -69,6 +79,8 @@
 
                 <section class="action-row" aria-label="Project actions">
                     <button id="add-expense-button" class="button button-dark" type="button"><span aria-hidden="true">+</span> Add expense</button>
+                    <button id="record-payment-button" class="button button-light owner-only" type="button">Record payment</button>
+                    <button id="manage-access-button" class="button button-light owner-only" type="button">Manage access</button>
                     <button id="view-report-button" class="button button-light" type="button">View report <span aria-hidden="true">↗</span></button>
                     <button id="download-pdf-button" class="button button-light" type="button">Download PDF <span aria-hidden="true">↓</span></button>
                     <span id="project-status" class="project-status"></span>
@@ -95,6 +107,15 @@
             <div class="dialog-heading"><div><p class="eyebrow">WORKSPACE</p><h2>New project</h2></div><button class="dialog-close" type="button" data-close-dialog="project-dialog" aria-label="Close dialog">&times;</button></div>
             <label for="project-name">Project name</label>
             <input id="project-name" name="name" type="text" maxlength="120" placeholder="e.g. Riverside renovation" required>
+            <label for="project-currency">Project currency</label>
+            <select id="project-currency" name="currency" required>
+                <option value="USD">US Dollar (USD)</option>
+                <option value="NGN">Nigerian Naira (NGN)</option>
+                <option value="GBP">British Pound (GBP)</option>
+                <option value="EUR">Euro (EUR)</option>
+                <option value="JPY">Japanese Yen (JPY)</option>
+                <option value="CNY">Chinese Yuan (CNY)</option>
+            </select>
             <div class="dialog-actions"><button class="button button-light" type="button" data-close-dialog="project-dialog">Cancel</button><button class="button button-primary" type="submit">Create project</button></div>
         </form>
     </dialog>
@@ -111,6 +132,10 @@
             </div>
             <label for="expense-category">Category</label>
             <select id="expense-category" name="category" required><option value="Materials">Materials</option><option value="Labour">Labour</option><option value="Equipment">Equipment</option><option value="Transport">Transport</option><option value="Other">Other</option></select>
+            <div id="custom-category-group" hidden>
+                <label for="custom-category">Category name</label>
+                <input id="custom-category" name="custom_category" type="text" maxlength="80" placeholder="e.g. Permits" autocomplete="off">
+            </div>
             <div class="dialog-actions"><button class="button button-light" type="button" data-close-dialog="expense-dialog">Cancel</button><button class="button button-primary" type="submit">Save expense</button></div>
         </form>
     </dialog>
@@ -118,8 +143,47 @@
     <dialog id="report-dialog" class="dialog report-dialog">
         <div class="dialog-form">
             <div class="dialog-heading"><div><p class="eyebrow">PROJECT FINANCE</p><h2 id="report-title">Project report</h2></div><button class="dialog-close" type="button" data-close-dialog="report-dialog" aria-label="Close report">&times;</button></div>
+            <div class="report-controls" aria-label="Report filters">
+                <label>Period<select id="report-period"><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly" selected>Monthly</option><option value="yearly">Yearly</option><option value="all">All time</option></select></label>
+                <label>Category<select id="report-category"><option value="">All categories</option></select></label>
+                <label>Item<input id="report-item" type="search" maxlength="120" placeholder="Search items"></label>
+                <label>Group by<select id="report-view"><option value="categories">Categories</option><option value="items">Items</option></select></label>
+            </div>
+            <div class="report-filter-actions"><button id="apply-report-filters" class="button button-primary" type="button">Apply filters</button></div>
             <div id="report-content" class="report-content"></div>
+            <div class="dialog-actions"><button id="print-report-button" class="button button-light" type="button">Print report</button></div>
         </div>
+    </dialog>
+
+    <dialog id="access-dialog" class="dialog access-dialog">
+        <div class="dialog-form">
+            <div class="dialog-heading"><div><p class="eyebrow">PROJECT ACCESS</p><h2>Manage people</h2></div><button class="dialog-close" type="button" data-close-dialog="access-dialog" aria-label="Close access management">&times;</button></div>
+            <form id="invite-form" class="access-form">
+                <label for="invite-email">Email address</label>
+                <input id="invite-email" name="email" type="email" autocomplete="email" placeholder="person@example.com" required>
+                <label for="invite-role">Role</label>
+                <select id="invite-role" name="role"><option value="viewer">Viewer · read-only project access</option><option value="supplier">Supplier · assigned item only</option></select>
+                <div id="supplier-invite-item-group" hidden>
+                    <label for="invite-item">Assigned item</label>
+                    <select id="invite-item" name="item_name"></select>
+                </div>
+                <button class="button button-primary" type="submit">Email invitation</button>
+            </form>
+            <p id="access-message" class="form-context" role="status" aria-live="polite"></p>
+            <section aria-labelledby="project-members-title"><h3 id="project-members-title" class="report-subheading">Project members</h3><div id="project-member-list" class="access-list"></div></section>
+            <section aria-labelledby="pending-invites-title"><h3 id="pending-invites-title" class="report-subheading">Pending invitations</h3><div id="pending-invite-list" class="access-list"></div></section>
+            <section aria-labelledby="supplier-reviews-title"><h3 id="supplier-reviews-title" class="report-subheading">Supplier responses</h3><div id="supplier-review-list" class="access-list"></div></section>
+        </div>
+    </dialog>
+
+    <dialog id="payment-dialog" class="dialog">
+        <form id="payment-form" class="dialog-form">
+            <div class="dialog-heading"><div><p class="eyebrow">PROJECT PAYMENT</p><h2>Record payment</h2></div><button class="dialog-close" type="button" data-close-dialog="payment-dialog" aria-label="Close payment form">&times;</button></div>
+            <label for="payment-item">Item</label><select id="payment-item" name="item_name" required></select>
+            <label for="payment-amount">Amount</label><input id="payment-amount" name="amount" type="number" min="0.01" step="0.01" required>
+            <label for="payment-method">Method or reference</label><input id="payment-method" name="method" type="text" maxlength="80" placeholder="e.g. Bank transfer" required>
+            <div class="dialog-actions"><button class="button button-light" type="button" data-close-dialog="payment-dialog">Cancel</button><button class="button button-primary" type="submit">Save payment</button></div>
+        </form>
     </dialog>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
     <script type="module" src="js/dashboard.js"></script>

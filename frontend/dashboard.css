@@ -138,9 +138,14 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .dialog-form input::placeholder { color: #a5afa9; }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .form-grid > div { display: grid; gap: 8px; }
+.dialog-form #custom-category-group { display: grid; gap: 8px; }
 .form-context { margin: -5px 0 2px; color: #79867e; font-size: 11px; }
 .dialog-actions { display: flex; justify-content: end; gap: 8px; margin-top: 11px; }
 .report-dialog { width: min(100% - 28px, 700px); }
+.report-controls { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
+.report-controls label { display: grid; min-width: 0; gap: 6px; color: #78857d; font-size: 10px; font-weight: 600; }
+.report-controls select, .report-controls input { width: 100%; min-width: 0; min-height: 36px; padding: 0 9px; border: 1px solid #dbe2dc; border-radius: 5px; color: #283a31; background: #fff; font-size: 11px; }
+.report-filter-actions { display: flex; justify-content: flex-end; }
 .report-content { max-height: 62vh; overflow: auto; }
 .report-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 22px; }
 .report-metric { padding: 12px; border-radius: 5px; background: #f2f6f2; }
@@ -148,8 +153,38 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .report-metric strong { display: block; margin-top: 7px; color: #263a30; font-family: "DM Mono", monospace; font-size: 14px; font-weight: 500; }
 .report-subheading { margin: 20px 0 6px; font-size: 12px; font-weight: 600; }
 .report-line { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); color: #657269; font-size: 11px; }
+.report-category { margin-top: 18px; }
+.report-category-heading { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 6px; border-bottom: 1px solid #dfe6e0; color: #304239; font-size: 12px; font-weight: 600; }
+.report-item-line { padding-left: 12px; }
 .report-line strong { color: #304239; font-family: "DM Mono", monospace; font-size: 10px; font-weight: 400; white-space: nowrap; }
 .report-empty { padding: 10px 0; color: #8b9790; font-size: 11px; }
+.invitation-inbox, .supplier-workspace { margin: 22px 0; padding: 18px; border: 1px solid #dce5dd; border-radius: 7px; background: #fff; }
+.invitation-list, .supplier-item-list, .access-list { display: grid; gap: 9px; }
+.invitation-card, .supplier-item-card { padding: 14px; border: 1px solid #e3e9e4; border-radius: 6px; background: #fbfcfb; }
+.invitation-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 12px; }
+.invitation-card-copy, .supplier-item-heading, .supplier-item-metrics { display: grid; gap: 5px; }
+.invitation-card-copy strong, .supplier-item-heading strong { color: #304239; font-size: 13px; }
+.invitation-card-copy span, .supplier-item-heading span, .supplier-review { color: #7b887f; font-size: 11px; }
+.invitation-code { display: flex; align-items: center; gap: 7px; }
+.invitation-code input { width: 112px; min-height: 36px; padding: 0 9px; border: 1px solid #dbe2dc; border-radius: 5px; font-family: "DM Mono", monospace; letter-spacing: .08em; }
+.supplier-item-heading { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.supplier-item-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+.supplier-item-metrics span { display: grid; gap: 4px; color: #78857d; font-size: 10px; }
+.supplier-item-metrics strong { color: #304239; font-family: "DM Mono", monospace; font-size: 13px; font-weight: 500; }
+.supplier-item-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 13px; }
+.supplier-review { margin: 12px 0 0; }
+.access-dialog { width: min(100% - 28px, 680px); }
+.access-form { display: grid; gap: 9px; padding: 14px; border: 1px solid #e3e9e4; border-radius: 6px; background: #fbfcfb; }
+.access-form #supplier-invite-item-group { display: grid; gap: 8px; }
+.access-form .button { justify-self: end; }
+.access-list-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); color: #536159; font-size: 11px; }
+.access-list-row strong { color: #304239; font-size: 11px; font-weight: 600; }
+.access-list-empty { margin: 0; color: #8b9790; font-size: 11px; }
+.review-disputed { color: #a94b37 !important; }
+.review-accepted { color: #356d53 !important; }
+.access-message-error { color: #a94b37; }
+.access-message-success { color: #356d53; }
+[data-close-dialog] { cursor: pointer; }
 .toast { position: fixed; right: 24px; bottom: 22px; z-index: 5; max-width: min(420px, calc(100vw - 32px)); padding: 12px 16px; border: 1px solid #385344; border-radius: 6px; color: #fff; background: #20372c; box-shadow: 0 8px 22px rgb(20 35 27 / 22%); font-size: 12px; opacity: 0; pointer-events: none; transform: translateY(8px); transition: opacity 180ms ease, transform 180ms ease; }
 .toast.is-visible { opacity: 1; transform: translateY(0); }
 [hidden] { display: none !important; }
@@ -192,6 +227,17 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     .report-metrics { grid-template-columns: 1fr; }
     .report-metric { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
     .report-metric strong { margin-top: 0; }
+    .report-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .invitation-card { grid-template-columns: minmax(0, 1fr); }
+    .invitation-code { justify-content: space-between; }
+    .supplier-item-metrics { grid-template-columns: 1fr; }
+}
+@media print {
+    body:has(#report-dialog[open]) * { visibility: hidden; }
+    #report-dialog[open], #report-dialog[open] * { visibility: visible; }
+    #report-dialog[open] { position: absolute; inset: 0; width: 100%; max-width: none; max-height: none; overflow: visible; border: 0; box-shadow: none; }
+    #report-dialog .dialog-heading button, #report-dialog .report-controls, #report-dialog .dialog-actions { display: none !important; }
+    #report-dialog .report-content { max-height: none; overflow: visible; }
 }
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }

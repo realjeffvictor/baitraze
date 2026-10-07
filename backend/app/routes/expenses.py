@@ -1,11 +1,11 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app.database.database import SessionLocal
 from app.models.expense import Expense
 from app.auth.permissions import get_user_role
 from app.auth.rbac import require_role as require_project_role
-from app.auth.roles import OWNER, SUPPLIER
+from app.auth.roles import OWNER
 from app.auth.auth_bearer import get_current_user
 
 router = APIRouter()
@@ -25,7 +25,7 @@ def add_expense(
     item_name: str,
     quantity: float,
     unit_price: float,
-    category: str,
+    category: str = Query(min_length=1, max_length=80),
     db: Session = Depends(get_db),
     user=Depends(get_current_user)
 ):
@@ -35,8 +35,11 @@ def add_expense(
     if role is None:
         raise HTTPException(status_code=403, detail="No access")
 
-    # ONLY OWNER OR SUPPLIER CAN ADD EXPENSES
-    require_project_role(role, [OWNER, SUPPLIER])
+    require_project_role(role, [OWNER])
+
+    category = category.strip()
+    if not category:
+        raise HTTPException(status_code=422, detail="Category is required")
 
     expense = Expense(
         project_id=project_id,

@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, ForeignKey
+from sqlalchemy import Column, DateTime, ForeignKey, Integer, String
 from app.database.database import Base
 
 
@@ -11,6 +11,10 @@ class Invitation(Base):
     role = Column(String)  # owner/viewer/supplier
 
     project_id = Column(Integer, ForeignKey("projects.id"))
-    token = Column(String)
+    inviter_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+    item_name = Column(String, nullable=True)
+    access_code_hash = Column(String(64), nullable=True)
+    code_attempts = Column(Integer, nullable=False, default=0)
+    expires_at = Column(DateTime, nullable=True)
 
     status = Column(String, default="pending")  # pending/accepted/declined

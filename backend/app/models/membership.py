@@ -14,6 +14,7 @@ class ProjectMember(Base):
 
     role = Column(String, nullable=False)  
     # roles: owner | viewer | supplier
+    scope_item = Column(String, nullable=True)
 
     user = relationship("User", backref="memberships")
     project = relationship("Project", backref="members")
