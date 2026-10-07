@@ -1,10 +1,21 @@
+import hashlib
+import logging
+import os
+import secrets
+import smtplib
+import ssl
+from datetime import datetime, timedelta
+from email.message import EmailMessage
+from urllib.parse import quote
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 
 from app.database.deps import get_db
 from app.models.user import User
-from app.schemas.user import UserCreate, UserLogin
+from app.models.password_reset import PasswordResetToken
+from app.schemas.user import PasswordResetComplete, PasswordResetRequest, UserCreate, UserLogin
 
 from app.auth.auth_handler import (
     hash_password,
@@ -13,6 +24,59 @@ from app.auth.auth_handler import (
 )
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
+logger = logging.getLogger(__name__)
+
+
+def _password_reset_settings():
+    host = os.getenv("SMTP_HOST")
+    sender = os.getenv("SMTP_FROM")
+    frontend_url = os.getenv("FRONTEND_URL")
+    username = os.getenv("SMTP_USERNAME")
+    password = os.getenv("SMTP_PASSWORD")
+    use_ssl = os.getenv("SMTP_USE_SSL", "false").lower() == "true"
+
+    if not host or not sender or not frontend_url or bool(username) != bool(password):
+        raise HTTPException(
+            status_code=503,
+            detail="Password reset email is not configured. Please contact support.",
+        )
+
+    try:
+        port = int(os.getenv("SMTP_PORT", "465" if use_ssl else "587"))
+    except ValueError as error:
+        raise HTTPException(status_code=503, detail="Password reset email is not configured.") from error
+
+    return host, port, sender, frontend_url.rstrip("/"), username, password, use_ssl
+
+
+def _send_password_reset_email(to_email: str, reset_url: str, settings):
+    host, port, sender, _, username, password, use_ssl = settings
+    message = EmailMessage()
+    message["Subject"] = "Reset your Baitraze password"
+    message["From"] = sender
+    message["To"] = to_email
+    message.set_content(
+        "We received a request to reset your Baitraze password. "
+        "Use the link below within 30 minutes to choose a new password. "
+        "The link can only be used once.\n\n"
+        f"{reset_url}\n\n"
+        "If you did not request this, you can ignore this email."
+    )
+
+    context = ssl.create_default_context()
+    if use_ssl:
+        smtp = smtplib.SMTP_SSL(host, port, context=context, timeout=10)
+    else:
+        smtp = smtplib.SMTP(host, port, timeout=10)
+
+    with smtp:
+        smtp.ehlo()
+        if not use_ssl and os.getenv("SMTP_STARTTLS", "true").lower() == "true":
+            smtp.starttls(context=context)
+            smtp.ehlo()
+        if username:
+            smtp.login(username, password)
+        smtp.send_message(message)
 
 
 # ---------------- SIGNUP ----------------
@@ -76,3 +140,60 @@ def login(user: UserLogin, db: Session = Depends(get_db)):
             "email": db_user.email
         }
     }
+
+
+@router.post("/forgot-password")
+def request_password_reset(request: PasswordResetRequest, db: Session = Depends(get_db)):
+    settings = _password_reset_settings()
+    email = str(request.email).strip().lower()
+    db_user = db.query(User).filter(func.lower(User.email) == email).first()
+
+    if db_user:
+        token = secrets.token_urlsafe(32)
+        token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+        reset_record = PasswordResetToken(
+            user_id=db_user.id,
+            token_hash=token_hash,
+            expires_at=datetime.utcnow() + timedelta(minutes=30),
+        )
+        db.query(PasswordResetToken).filter(
+            PasswordResetToken.user_id == db_user.id
+        ).delete(synchronize_session=False)
+        db.add(reset_record)
+        db.commit()
+
+        reset_url = f"{settings[3]}/index.html?reset_token={quote(token)}"
+        try:
+            _send_password_reset_email(email, reset_url, settings)
+        except (OSError, smtplib.SMTPException, ValueError):
+            logger.exception("Could not deliver a password reset email")
+            db.delete(reset_record)
+            db.commit()
+
+    return {"message": "If that email is registered, a password reset link has been sent."}
+
+
+@router.post("/reset-password")
+def reset_password(request: PasswordResetComplete, db: Session = Depends(get_db)):
+    if len(request.new_password.encode("utf-8")) > 72:
+        raise HTTPException(status_code=422, detail="Password must be 72 bytes or fewer.")
+
+    token_hash = hashlib.sha256(request.token.encode("utf-8")).hexdigest()
+    reset_record = db.query(PasswordResetToken).filter(
+        PasswordResetToken.token_hash == token_hash
+    ).first()
+
+    if not reset_record or reset_record.expires_at <= datetime.utcnow():
+        raise HTTPException(status_code=400, detail="This reset link is invalid or has expired.")
+
+    db_user = db.query(User).filter(User.id == reset_record.user_id).first()
+    if not db_user:
+        raise HTTPException(status_code=400, detail="This reset link is invalid or has expired.")
+
+    db_user.password = hash_password(request.new_password)
+    db.query(PasswordResetToken).filter(
+        PasswordResetToken.user_id == db_user.id
+    ).delete(synchronize_session=False)
+    db.commit()
+
+    return {"message": "Password updated. You can now sign in."}
