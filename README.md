@@ -1,293 +1,524 @@
-Baitraze
 
-Every transaction accounted for. Every project financially transparent.
+# Baitraze
 
-Baitraze is a full-stack financial accountability, expense tracking, and AI-assisted financial intelligence platform built with Python (FastAPI), PostgreSQL, Vanilla JavaScript, and the Google Gemini API ("google-genai" SDK). It enables individuals, project owners, and stakeholders to record personal and project expenses, track instalment payments, verify supplier transactions, and generate context-grounded AI spending insights.
+**Every transaction accounted for. Every project financially transparent.**
 
----
+Baitraze is a multi-currency financial accountability and expense management platform designed to help individuals, project owners, and stakeholders manage personal spending and project finances with transparency.
 
-Live Deployment & API Documentation
+It combines expense tracking, project financial management, instalment payments, supplier collaboration, transaction verification, financial reporting, and AI-powered financial insights.
 
-- Live Web Application (Frontend): https://baitraze.netlify.app/
-- Live REST API: https://baitraze.onrender.com
-- Interactive Swagger Documentation: https://baitraze.onrender.com/docs
-- Health Check Endpoint: "GET /health"
+Baitraze integrates Google's Gemini models to generate context-aware financial insights and project summaries grounded in application data.
 
 ---
 
-Why Baitraze?
+## Overview
 
-Managing finances across personal budgets, construction sites, and multi-stakeholder projects requires more than simple transaction logging. Baitraze enforces structured accountability—separating personal expenses from multi-currency project ledgers, supporting supplier verification workflows, and providing automated AI summaries grounded directly in authenticated user records.
+Managing finances across personal activities, projects, suppliers, and stakeholders requires accurate records and clear accountability.
 
-Multi-Currency Support
+Baitraze provides a centralized environment for tracking financial activities, monitoring payments, reviewing expenses, and understanding how money is being spent.
 
-Each project is configured with its own operating currency at creation so budgets, purchases, and reports reflect accurate regional denominations:
+The platform supports personal financial management alongside project-based financial tracking, with project-specific currency selection.
 
-- Nigerian Naira ("NGN" — ₦)
-- United States Dollar ("USD" — $)
-- British Pound Sterling ("GBP" — £)
-- Euro ("EUR" — €)
-- Japanese Yen ("JPY" — ¥)
-- Chinese Yuan Renminbi ("CNY" — ¥)
+### Live Application
 
----
-
-Implemented Core Features
-
-Feature| Implementation Status| Technical Details
-Authentication & Durable Sessions| Live| JWT-based authentication ("python-jose" / "passlib") with configurable token expiration and PostgreSQL user persistence.
-Personal Expense Management| Live| Full CRUD ("POST", "GET", "PUT", "DELETE") and category/period aggregation via "/api/personal-expenses".
-AI Financial Insights & Summaries| Live| Context-grounded financial analysis powered by the Google Gemini API ("google-genai") via "/api/ai" endpoints.
-Project Financial Management| Live| Project creation, budget tracking, itemized purchases, and multi-currency ledger isolation.
-Instalment Payment Tracking| Live| Tracks partial payments, balances due, and payment schedules against project purchases.
-Supplier & Stakeholder Collaboration| Live| Role-based access control allowing suppliers to review, accept, or dispute transaction records.
-Reconciliation, Audit & Reporting| Live| Discrepancy resolution, activity history, and structured daily/weekly/monthly reporting.
+- **Frontend:** https://baitraze.netlify.app/
+- **Backend API:** https://baitraze.onrender.com
+- **GitHub Repository:** https://github.com/realjeffvictor/baitraze
 
 ---
 
-AI-Powered Financial Intelligence Architecture
+## Core Features
 
-Baitraze integrates the Google Gemini API ("google-genai" Python SDK) directly into the FastAPI backend to transform raw transaction records into structured, human-readable financial summaries and anomaly alerts.
+### Personal Financial Management
 
-How the AI Pipeline Works
+- Record and manage personal expenses.
+- Organize spending activities.
+- Review financial records.
+- Monitor spending summaries.
 
-1. Authenticated Data Retrieval: When a user requests insights, FastAPI queries only records scoped to the authenticated "user_id" and authorized "project_id" from the database via SQLAlchemy.
-2. Deterministic Pre-Aggregation: Backend services compute exact totals, category breakdowns, date ranges, and transaction counts in Python before invoking the LLM—reducing arithmetic hallucinations.
-3. Context-Grounded Prompt Construction: Aggregated metrics and recent line items are serialized into a structured prompt context with instructions restricting responses to the supplied ledger data.
-4. Structured Response & Guardrails: Outputs provide concise spending summaries, category observations, and budgeting notes alongside an explicit non-advisory disclaimer.
-5. Latency & Token Controls: Input transaction payloads are capped and pre-summarized to keep prompt size compact and improve response efficiency.
+### Project Financial Management
 
-Example AI Endpoint Input & Output
+- Create and manage financial projects.
+- Select a project currency.
+- Record purchases and expenses.
+- Track project spending.
+- Monitor instalment payments.
+- Review project financial summaries.
 
-Example Request ("POST /api/ai/insights"):
+### Multi-Currency Projects
 
-{
-  "scope": "personal",
-  "period_days": 30,
-  "focus": "spending_summary"
-}
+Projects can be configured with a preferred currency, including:
 
-Illustrative Response ("200 OK"):
+- Nigerian Naira (NGN)
+- US Dollar (USD)
+- British Pound Sterling (GBP)
+- Euro (EUR)
+- Japanese Yen (JPY)
+- Chinese Yuan Renminbi (CNY)
 
-{
-  "status": "success",
-  "model": "gemini-2.5-flash",
-  "records_analyzed": 18,
-  "total_spent": 245500.00,
-  "currency": "NGN",
-  "insights": {
-    "summary": "You recorded 18 personal transactions totaling ₦245,500.00 over the past 30 days.",
-    "top_categories": [
-      {
-        "category": "Materials & Logistics",
-        "amount": 132000.00,
-        "share_percent": 53.8
-      },
-      {
-        "category": "Utilities & Internet",
-        "amount": 48500.00,
-        "share_percent": 19.8
-      },
-      {
-        "category": "Food & Daily Ops",
-        "amount": 39000.00,
-        "share_percent": 15.9
-      }
-    ],
-    "observations": [
-      "Materials & Logistics accounts for more than half of total expenditure.",
-      "Two high-value transactions exceeded the 30-day average transaction size."
-    ],
-    "recommendations": [
-      "Consider setting a dedicated category budget for recurring logistics expenses."
-    ]
-  },
-  "disclaimer": "AI-generated insights are grounded in recorded Baitraze transactions and are for informational support only."
-}
+Currency selection allows financial records to be presented in the project's chosen currency.
 
-«Note: The request and response above are illustrative API examples, not a guarantee of the exact live endpoint schema or response values.»
+Project currency selection should not be confused with automatic exchange-rate conversion.
 
-Output Verification & Testing
+### Supplier and Stakeholder Collaboration
 
-- Deterministic Math Check: Financial totals and category percentages are calculated in Python before AI generation.
-- Schema & Fallback Validation: API responses can be validated using Pydantic schemas.
-- Graceful Error Handling: AI service failures, missing API credentials, or upstream rate limits should be handled without crashing client sessions.
+- Invite project participants.
+- Support role-based access.
+- Allow suppliers to review submitted transactions.
+- Support transaction acceptance and dispute workflows.
+- Improve transparency between project owners and participants.
+
+### Financial Reporting
+
+- Generate financial reports.
+- Review spending summaries.
+- Monitor purchases and payments.
+- Understand project financial activity.
+- Support reconciliation and accountability.
+
+### AI-Powered Financial Intelligence
+
+Baitraze includes an integrated AI service powered by Google's Gemini API.
+
+Implemented AI capabilities include:
+
+- AI-generated project summaries.
+- AI-assisted spending summaries and insights.
+- Context-aware financial explanations.
+- Natural-language interpretation of relevant financial records.
+
+The AI functionality is integrated into the application rather than being only a proposed feature.
 
 ---
 
-System Architecture
+## AI Engineering Architecture
 
+Baitraze uses Google's Gemini API through the `google-genai` SDK to provide language-model-powered financial summaries and insights.
+
+The application separates financial data management from AI-generated interpretation.
+
+### AI Processing Flow
+
+1. An authenticated user requests a financial insight or project summary.
+2. The backend identifies the relevant application context.
+3. Financial information is retrieved from the application's persistence layer.
+4. The backend prepares structured context for the AI request.
+5. The Gemini service generates a contextual summary or explanation.
+6. The application returns the generated result to the user.
+
+Financial totals and transaction records remain application data. The language model is used to interpret and explain contextual information rather than serving as the authoritative accounting system.
+
+### AI Grounding and Reliability
+
+The architecture is designed around:
+
+- Context-aware prompting.
+- Relevant financial data supplied by backend services.
+- Separation of financial calculations from language generation.
+- Controlled exposure of application data.
+- Backend validation of user requests.
+- Avoiding unsupported claims about financial records.
+- Secure handling of API credentials.
+
+AI-generated summaries are informational and should not be treated as independently verified accounting statements or professional financial advice.
+
+---
+
+## System Architecture
+
+```mermaid
 flowchart TB
-    U[Users, Project Owners & Suppliers]
+    USER[Authenticated User]
 
-    subgraph FRONTEND["Frontend (Netlify)"]
-        UI[Vanilla JS SPA Interface]
-        CSS[Responsive CSS Styling]
-        DASH[Personal & Project Dashboards]
-        AIVIEW[AI Insights Panel]
+    subgraph FRONTEND["Frontend - Netlify"]
+        UI[Web Application]
+        DASH[Personal and Project Dashboards]
+        EXPUI[Expense Management]
+        REPORTUI[Financial Summaries]
+        AIUI[AI Insights Interface]
     end
 
-    subgraph BACKEND["Backend API (Render — Python / FastAPI)"]
-        API[REST API & OpenAPI Docs]
-        AUTH[JWT Authentication & RBAC]
-        PEXP[Personal Expense Service]
-        PROJ[Project, Instalment & Supplier Services]
-        RECON[Reconciliation & Audit Log]
-        AICONTEXT[Financial Aggregator]
-        AISVC[Gemini AI Service - google-genai]
+    subgraph BACKEND["Backend - FastAPI / Render"]
+        API[REST API]
+        AUTH[Authentication and JWT]
+        USERM[User Management]
+        PERSONAL[Personal Expense Services]
+        PROJECT[Project Management]
+        PAYMENT[Purchases and Payments]
+        COLLAB[Supplier and Stakeholder Services]
+        REPORT[Financial Reporting]
+        AIROUTE[AI Summary and Insights Endpoint]
+        CONTEXT[Financial Context Preparation]
+        GEMINI[Gemini Service]
     end
 
-    subgraph DATABASE["Persistence Layer"]
-        PG[(PostgreSQL — Production)]
-        SQLITE[(SQLite — Local Development)]
+    subgraph DATA["Persistence Layer"]
+        PG[(PostgreSQL - Production)]
+        SQLITE[(SQLite - Fallback / Development)]
     end
 
-    GEMINI[Google Gemini API]
+    GEMINIAPI[Google Gemini API]
 
-    U --> UI
-    UI --> CSS
+    USER --> UI
     UI --> DASH
-    UI --> AIVIEW
+    UI --> EXPUI
+    UI --> REPORTUI
+    UI --> AIUI
 
     DASH --> API
-    AIVIEW --> API
+    EXPUI --> API
+    REPORTUI --> API
+    AIUI --> API
 
     API --> AUTH
-    API --> PEXP
-    API --> PROJ
-    API --> RECON
-    API --> AICONTEXT
+    API --> USERM
+    API --> PERSONAL
+    API --> PROJECT
+    API --> PAYMENT
+    API --> COLLAB
+    API --> REPORT
+    API --> AIROUTE
 
-    AUTH --> PG
-    PEXP --> PG
-    PROJ --> PG
-    RECON --> PG
-    AICONTEXT --> PG
+    USERM --> PG
+    PERSONAL --> PG
+    PROJECT --> PG
+    PAYMENT --> PG
+    COLLAB --> PG
+    REPORT --> PG
 
-    PG -. Local Development Alternative .-> SQLITE
+    PG -. Development / fallback configuration .-> SQLITE
 
-    AICONTEXT --> AISVC
-    AISVC <--> GEMINI
-    AISVC --> AIVIEW
+    AIROUTE --> CONTEXT
+    CONTEXT --> GEMINI
+    GEMINI --> GEMINIAPI
+    GEMINIAPI --> GEMINI
+    GEMINI --> AIROUTE
+    AIROUTE --> AIUI
+```
 
----
+### Architecture Principles
 
-Financial Accountability Workflow
-
-flowchart TD
-    A[Authenticate via JWT Session]
-    B[Create Personal Record or Multi-Currency Project]
-    C[Log Expense or Instalment Purchase]
-    D[Submit Project Transaction for Supplier Review]
-    E{Supplier Verification}
-    F[Accepted into Verified Ledger]
-    G[Disputed & Flagged for Reconciliation]
-    H[Resolve Discrepancy & Log Audit Trail]
-    I[Aggregate Financial Metrics in Backend]
-    J[Generate Gemini AI Spending Insights & Reports]
-
-    A --> B
-    B --> C
-    C --> D
-    D --> E
-    E -->|Accept| F
-    E -->|Dispute| G
-    G --> H
-    H --> F
-    F --> I
-    I --> J
+- REST-based backend communication.
+- Separation of API routes and business logic.
+- Persistent relational data storage.
+- Authentication-aware application access.
+- Dedicated AI service integration.
+- Financial context preparation before LLM invocation.
+- Environment-based configuration for deployment.
+- Separation of financial records from AI-generated interpretations.
 
 ---
 
-Technology Stack
+## Technology Stack
 
-Category| Technology
-Backend Framework| Python 3.11+, FastAPI, Uvicorn
-AI / LLM Integration| Google Gemini API ("google-genai" SDK)
-Data Validation| Pydantic
-Database & ORM| PostgreSQL, SQLite, SQLAlchemy
-Authentication| JWT ("python-jose"), password hashing ("passlib" / bcrypt)
-Frontend| HTML5, CSS3, Vanilla JavaScript, Fetch API
-Deployment| Render, Netlify
-Version Control| Git & GitHub
+| Layer | Technologies |
+|---|---|
+| Backend Language | Python |
+| API Framework | FastAPI |
+| ORM | SQLAlchemy |
+| Production Database | PostgreSQL |
+| Development / Fallback Database | SQLite |
+| AI Provider | Google Gemini |
+| AI SDK | `google-genai` |
+| Authentication | JWT-based authentication |
+| Frontend | JavaScript |
+| Styling | CSS |
+| API Architecture | REST |
+| Backend Deployment | Render |
+| Frontend Deployment | Netlify |
+| Version Control | Git and GitHub |
 
 ---
 
-Local Setup & Environment Variables
+## API Overview
 
-1. Clone the Repository
+Baitraze exposes backend API functionality for authentication, financial management, project operations, and AI-assisted summaries.
 
+The following endpoint categories describe the application's API organization. Consult the current backend route definitions or OpenAPI documentation for exact paths, HTTP methods, and request schemas.
+
+| API Area | Responsibility |
+|---|---|
+| Authentication | User registration, login, and authentication |
+| Personal Expenses | Create, retrieve, update, and manage personal expense records |
+| Projects | Create and manage financial projects and project settings |
+| Payments | Record purchases and instalment payment activity |
+| Collaboration | Manage supplier and stakeholder participation |
+| Reports | Retrieve financial reporting and summaries |
+| AI Insights | Generate contextual project and spending summaries |
+
+### API Documentation
+
+When the backend is running with FastAPI's documentation enabled, Swagger UI is typically available at:
+
+```text
+https://baitraze.onrender.com/docs
+```
+
+ReDoc is typically available at:
+
+```text
+https://baitraze.onrender.com/redoc
+```
+
+These paths depend on the deployed FastAPI configuration.
+
+---
+
+## AI Request and Response Design
+
+AI requests should be grounded in authorized application context rather than allowing the model to independently invent financial records.
+
+### Conceptual Request
+
+```json
+{
+  "project_id": "project_identifier",
+  "request_type": "project_summary",
+  "period": "monthly"
+}
+```
+
+### Conceptual Response
+
+```json
+{
+  "summary": "A contextual summary of the selected project's financial activity.",
+  "insights": [
+    "Observations derived from the supplied financial records."
+  ],
+  "period": "monthly"
+}
+```
+
+**Note:** These are illustrative payloads describing the intended API interaction, not verified copies of the deployed endpoint's actual request and response schemas.
+
+---
+
+## Data Integrity and AI Guardrails
+
+Financial applications require reliable records and careful handling of sensitive information.
+
+Baitraze's engineering approach emphasizes:
+
+- Backend-controlled financial calculations.
+- Authentication and authorization.
+- Project-specific access boundaries.
+- Structured financial data retrieval.
+- Controlled context passed to external AI services.
+- Environment-based API key management.
+- Validation of incoming requests.
+- Clear separation between recorded transactions and AI-generated observations.
+
+The Gemini integration should not be treated as the authoritative source for balances, totals, or accounting records.
+
+---
+
+## Database and Persistence
+
+Baitraze uses SQLAlchemy to support relational data persistence.
+
+### PostgreSQL
+
+PostgreSQL is used for production persistence, supporting structured financial records and application data.
+
+### SQLite
+
+SQLite provides a lightweight alternative for development or fallback configurations.
+
+The persistence configuration allows the application to operate across different environments without making the language model responsible for financial data storage.
+
+---
+
+## Deployment Architecture
+
+Baitraze is deployed using separate frontend and backend services.
+
+| Component | Platform |
+|---|---|
+| Frontend | Netlify |
+| Backend API | Render |
+| Production Persistence | PostgreSQL |
+| Development / Fallback Persistence | SQLite |
+| AI Inference | Google Gemini API |
+
+The frontend communicates with the FastAPI backend over HTTP.
+
+External AI credentials are configured on the backend and should never be exposed through frontend environment variables or browser code.
+
+---
+
+## Running Locally
+
+### Prerequisites
+
+- Python
+- pip
+- Git
+- PostgreSQL for PostgreSQL-based local development, or SQLite for supported fallback configurations
+- Google Gemini API credentials for AI functionality
+
+### Clone the Repository
+
+```bash
 git clone https://github.com/realjeffvictor/baitraze.git
-cd baitraze/backend
+```
 
-2. Install Dependencies
+### Navigate into the Project
 
+```bash
+cd baitraze
+```
+
+### Create a Virtual Environment
+
+```bash
+python -m venv .venv
+```
+
+### Activate the Environment
+
+Linux / macOS:
+
+```bash
+source .venv/bin/activate
+```
+
+### Install Dependencies
+
+Use the repository's actual dependency file:
+
+```bash
 pip install -r requirements.txt
+```
 
-3. Configure Environment Variables
+### Configure Environment Variables
 
-Create a ".env" file in the backend directory.
+Create and configure the backend environment file according to the application's settings.
 
-DATABASE_URL=sqlite:///./baitraze.db
-JWT_SECRET_KEY=your-secure-random-secret
-JWT_ACCESS_TOKEN_EXPIRE_MINUTES=43200
-GEMINI_API_KEY=your-google-ai-studio-api-key
-ENVIRONMENT=development
+Typical configuration categories include:
 
-For production, configure environment variables through your hosting provider rather than committing secrets to Git.
+- Database connection
+- JWT authentication secret
+- Gemini API key
+- Application environment
+- CORS configuration
 
-4. Run the FastAPI Server
+Never commit production secrets or API keys to GitHub.
 
-uvicorn main:app --reload
+### Start the Application
 
-The API will be available at:
-
-- API Base: http://127.0.0.1:8000
-- Swagger Documentation: http://127.0.0.1:8000/docs
+Use the actual application entry point and startup command configured in the repository.
 
 ---
 
-Security and Data Integrity
+## Project Structure
 
-- User & Role Isolation: Personal expense and project queries should be scoped to authenticated user IDs and project role permissions.
-- Secret Management: Production credentials ("DATABASE_URL", "JWT_SECRET_KEY", "GEMINI_API_KEY") should be injected through Render environment variables and excluded from Git.
-- Auditability: Supplier acceptance, disputes, and reconciliation updates preserve historical transaction state.
-- AI Context Boundaries: AI insights are generated from authorized transaction context rather than unrestricted database access.
-- Financial Integrity: Backend-calculated values remain the source of truth for financial totals.
+The following illustrates a logical organization of the application's components. Refer to the repository for the exact directory and module names.
 
----
-
-Roadmap
-
-- [x] Personal expense tracking and CRUD functionality.
-- [x] PostgreSQL production persistence.
-- [x] SQLite local development support.
-- [x] Google Gemini API integration for financial insights.
-- [x] Automated pytest suite for API endpoints and AI schema validation.
-- [x] Exportable PDF/CSV financial and AI summary reports.
-- [x] Multi-project comparative cash-flow analytics.
-
----
-
-Why I Started Baitraze
-
-Baitraze grew out of a real-world financial accountability challenge: supervising construction and procurement operations remotely while keeping project owners, suppliers, and stakeholders aligned on every purchase and instalment payment.
-
-The experience highlighted the importance of transparent records, verifiable transactions, and clear financial reporting.
-
-Baitraze brings these principles together with structured backend accounting workflows and AI-assisted summaries to make financial records easier to understand and manage across personal spending and projects.
+```text
+baitraze/
+├── backend/
+│   ├── app/
+│   │   ├── api/
+│   │   ├── services/
+│   │   ├── models/
+│   │   ├── schemas/
+│   │   └── core/
+│   ├── requirements.txt
+│   └── ...
+├── frontend/
+│   ├── ...
+├── README.md
+└── ...
+```
 
 ---
 
-Author
+## Testing and Evaluation
 
-Victor Onjefu Isaac
+Reliable financial and AI applications require both software testing and output validation.
 
-- GitHub: "realjeffvictor" (https://github.com/realjeffvictor)
-- LinkedIn: Add your LinkedIn profile URL
-- Email: Add your professional email
-- Portfolio: Add your portfolio URL
+Recommended evaluation areas include:
+
+### Backend Testing
+
+- Authentication and authorization behavior.
+- Expense creation and retrieval.
+- Project-level data isolation.
+- Currency configuration.
+- Financial calculation correctness.
+- Invalid request handling.
+- Database persistence behavior.
+
+### AI Evaluation
+
+- Summary consistency with source financial records.
+- Unsupported statement detection.
+- Correct interpretation of supplied spending context.
+- Relevance of generated insights.
+- Response schema validation.
+- Error handling when the AI provider is unavailable.
+
+### Performance Measurement
+
+Useful measurements for future published benchmarks include:
+
+- API response latency.
+- Gemini request latency.
+- Token consumption per AI request.
+- AI request failure rate.
+- Summary factual consistency.
+- Cost per generated summary.
+
+No performance or model-quality benchmark is claimed here without measured test results.
 
 ---
 
-Baitraze — Every transaction accounted for. Every project financially transparent.
+## Project Motivation
+
+Baitraze originated from a practical financial accountability challenge: managing a building project while its owner was away.
+
+Tracking purchases, expenses, instalment payments, and supplier records highlighted the importance of having a centralized, transparent financial management system.
+
+The project grew into a broader platform for personal spending and multi-currency project accountability, with AI integration helping users understand their financial records more effectively.
+
+---
+
+## Project Status
+
+**Deployed Application with Implemented AI Features**
+
+Baitraze includes financial management capabilities and integrated Gemini-powered AI summaries and insights.
+
+The application continues to evolve through improvements to financial workflows, AI reliability, reporting, data integrity, and user experience.
+
+---
+
+## Roadmap
+
+- Expand personal finance capabilities.
+- Improve multi-currency financial reporting.
+- Strengthen AI output evaluation and validation.
+- Improve financial data visualization.
+- Expand reconciliation and audit capabilities.
+- Add automated backend and AI integration tests.
+- Measure AI latency, token usage, and factual consistency.
+- Improve production observability and error monitoring.
+
+  Live Deployment: https://baitraze.netlify.app/
+  API Documentation: https://baitraze.onrender.com
+
+---
+
+## Author
+
+**Victor Isaac**
+
+- [LinkedIn](https://www.linkedin.com/in/victoronjefuisaac)
+- [Email](mailto:vicjeff27@gmail.com)
+- [Portfolio](https://realjeffvictor.github.io)
+- [GitHub](https://github.com/realjeffvictor)
+
+---
+
+**Baitraze — Every transaction accounted for. Every project financially transparent.**
