@@ -1,4 +1,8 @@
 import os
+from pathlib import Path
+from dotenv import load_dotenv
+
+load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -15,10 +19,13 @@ from app.routes.payments import router as payments_router
 from app.routes.reports import router as reports_router
 from app.routes.pdf_reports import router as pdf_router
 from app.routes.invitations import router as invite_router
+from app.routes.personal_expenses import router as personal_expenses_router
+from app.routes.ai import router as ai_router
 
 from app.models.user import User
 from app.models.project import Project
 from app.models.membership import ProjectMember
+from app.models.personal_expense import PersonalExpense
 from app.schemas.user import UserCreate, UserLogin
 
 
@@ -27,6 +34,12 @@ app = FastAPI(title="Baitraze API")
 
 
 # ---------------- DATABASE INIT ----------------
+if os.getenv("RENDER", "").lower() == "true" or os.getenv("ENVIRONMENT", "").lower() == "production":
+    if engine.dialect.name == "sqlite":
+        raise RuntimeError("Production requires DATABASE_URL to point to a persistent PostgreSQL database.")
+    if not os.getenv("JWT_SECRET_KEY"):
+        raise RuntimeError("Production requires a stable JWT_SECRET_KEY environment variable.")
+
 # Creates tables automatically on deploy (FIXES "no such table")
 Base.metadata.create_all(bind=engine)
 column_migrations = {
@@ -67,6 +80,8 @@ app.include_router(payments_router)
 app.include_router(reports_router)
 app.include_router(pdf_router)
 app.include_router(invite_router)
+app.include_router(personal_expenses_router)
+app.include_router(ai_router)
 
 
 # ---------------- HEALTH CHECK ----------------
