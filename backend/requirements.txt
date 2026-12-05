@@ -8,6 +8,7 @@ dnspython==2.8.0
 ecdsa==0.19.2
 email-validator==2.3.0
 fastapi==0.142.2
+google-genai>=1.0,<2
 h11==0.16.0
 idna==3.20
 opentelemetry-api==1.45.0
@@ -27,3 +28,4 @@ starlette==1.7.0
 typing-inspection==0.4.4
 typing_extensions==4.16.0
 uvicorn==0.54.0
+python-dotenv>=1.0,<2
