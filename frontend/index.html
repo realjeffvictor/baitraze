@@ -525,7 +525,7 @@ html.intro-active .welcome-screen { opacity: 1; visibility: visible; transition-
 </main>
 
 <script>
-const API = "https://baitraze.onrender.com";
+const API = window.BAITRAZE_API_URL || (location.hostname === "localhost" || location.hostname === "127.0.0.1" ? "http://127.0.0.1:8000" : "https://baitraze.onrender.com");
 let isLogin = true;
 let isForgot = false;
 let isReset = false;
@@ -768,6 +768,16 @@ authForm.addEventListener("submit", async (event) => {
 
 if (resetToken) {
     showResetMode(resetToken);
+} else if (localStorage.getItem("token")) {
+    fetch(`${API}/auth/me`, { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } })
+        .then((response) => {
+            if (response.ok) {
+                window.location.replace("dashboard.html");
+            } else if (response.status === 401) {
+                localStorage.removeItem("token");
+            }
+        })
+        .catch(() => {});
 }
 </script>
 
