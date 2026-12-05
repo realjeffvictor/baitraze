@@ -20,7 +20,8 @@
 
             <div class="sidebar-section">
                 <p class="sidebar-label">WORKSPACE</p>
-                <a class="nav-link is-active" href="#overview" aria-current="page"><span class="nav-mark" aria-hidden="true">01</span> Overview</a>
+                <a id="projects-nav-link" class="nav-link is-active" href="#projects" aria-current="page"><span class="nav-mark" aria-hidden="true">01</span> Projects</a>
+                <a id="personal-nav-link" class="nav-link" href="#personal-spending"><span class="nav-mark" aria-hidden="true">02</span> Personal spending</a>
             </div>
 
             <div class="sidebar-section project-navigation">
@@ -40,14 +41,14 @@
 
         <main id="overview" class="main-content">
             <header class="topbar">
-                <div><p class="eyebrow">BAITRAZE <span>/</span> WORKSPACE</p><h1>Project overview</h1></div>
+                <div><p class="eyebrow">BAITRAZE <span>/</span> WORKSPACE</p><h1 id="page-title">Projects</h1></div>
                 <div class="topbar-actions">
                     <span class="live-indicator"><span></span> Connected</span>
-                    <button id="top-create-project" class="button button-primary project-create-control" type="button">New project <span aria-hidden="true">+</span></button>
+                    <button id="top-create-project" class="button button-primary project-create-control project-only" type="button">New project <span aria-hidden="true">+</span></button>
                 </div>
             </header>
 
-            <section id="empty-state" class="empty-state" hidden>
+            <section id="empty-state" class="empty-state project-only" hidden>
                 <div class="empty-graphic" aria-hidden="true"><span></span><span></span><span></span></div>
                 <p class="eyebrow">A CLEAR START</p>
                 <h2>Your projects, in one place.</h2>
@@ -55,36 +56,38 @@
                 <button id="empty-create-project" class="button button-primary" type="button">Create your first project <span aria-hidden="true">+</span></button>
             </section>
 
-            <section id="invitation-inbox" class="invitation-inbox" aria-labelledby="invitation-inbox-title" hidden>
+            <section id="invitation-inbox" class="invitation-inbox project-only" aria-labelledby="invitation-inbox-title" hidden>
                 <div class="section-heading"><div><p class="eyebrow">PROJECT ACCESS</p><h2 id="invitation-inbox-title">Invitations</h2></div></div>
                 <div id="invitation-list" class="invitation-list"></div>
             </section>
 
-            <section class="personal-spending" aria-labelledby="personal-spending-title">
-                <div class="section-heading">
-                    <div><p class="eyebrow">YOUR MONEY</p><h2 id="personal-spending-title">Personal spending</h2></div>
-                    <span id="personal-expense-count" class="count-label">0 entries</span>
-                </div>
-                <form id="personal-expense-form" class="personal-expense-form">
-                    <label>Amount<input name="amount" type="number" min="0.01" step="0.01" placeholder="0.00" required></label>
-                    <label>Currency<select name="currency"><option>USD</option><option>NGN</option><option>GBP</option><option>EUR</option><option>JPY</option><option>CNY</option></select></label>
-                    <label>Category<input name="category" maxlength="80" placeholder="e.g. Groceries" required></label>
-                    <label>Date<input name="spent_at" type="date" required></label>
-                    <label class="personal-description">Note<input name="description" maxlength="240" placeholder="Optional"></label>
-                    <button id="personal-expense-submit" class="button button-primary" type="submit">Add expense</button>
-                    <button id="cancel-personal-expense-edit" class="button button-light" type="button" hidden>Cancel edit</button>
-                </form>
-                <div id="personal-expense-summary" class="personal-expense-summary" aria-live="polite"></div>
-                <div class="personal-spending-lower">
-                    <div id="personal-expense-list" class="personal-expense-list" aria-live="polite"></div>
-                    <aside class="insights-panel">
-                        <div class="insights-heading"><strong>Spending insights</strong><button id="refresh-insights" class="button button-light" type="button">Generate</button></div>
-                        <div id="insights-content" class="insights-content" aria-live="polite"><p>Add spending records, then generate an overview.</p></div>
-                    </aside>
-                </div>
+            <section id="personal-spending-page" class="personal-spending-page" aria-labelledby="personal-spending-title" hidden>
+                <section class="personal-spending">
+                    <div class="section-heading">
+                        <div><p class="eyebrow">YOUR MONEY</p><h2 id="personal-spending-title">Personal spending</h2></div>
+                        <span id="personal-expense-count" class="count-label">0 entries</span>
+                    </div>
+                    <form id="personal-expense-form" class="personal-expense-form">
+                        <label>Amount<input name="amount" type="number" min="0.01" step="0.01" placeholder="0.00" required></label>
+                        <label>Currency<select name="currency"><option>USD</option><option>NGN</option><option>GBP</option><option>EUR</option><option>JPY</option><option>CNY</option></select></label>
+                        <label>Category<input name="category" maxlength="80" placeholder="e.g. Groceries" required></label>
+                        <label>Date<input name="spent_at" type="date" required></label>
+                        <label class="personal-description">Note<input name="description" maxlength="240" placeholder="Optional"></label>
+                        <button id="personal-expense-submit" class="button button-primary" type="submit">Add expense</button>
+                        <button id="cancel-personal-expense-edit" class="button button-light" type="button" hidden>Cancel edit</button>
+                    </form>
+                    <div id="personal-expense-summary" class="personal-expense-summary" aria-live="polite"></div>
+                    <div class="personal-spending-lower">
+                        <div id="personal-expense-list" class="personal-expense-list" aria-live="polite"></div>
+                        <aside class="insights-panel">
+                            <div class="insights-heading"><strong>Personal insights</strong><button id="refresh-personal-insights" class="button button-light" type="button">Generate</button></div>
+                            <div id="personal-insights-content" class="insights-content" aria-live="polite"><p>Add spending records, then generate an overview.</p></div>
+                        </aside>
+                    </div>
+                </section>
             </section>
 
-            <div id="workspace-content" class="workspace-content" hidden>
+            <div id="workspace-content" class="workspace-content project-only" hidden>
                 <section id="supplier-workspace" class="supplier-workspace" aria-labelledby="supplier-workspace-title" hidden>
                     <div class="section-heading"><div><p class="eyebrow">SUPPLIER ACCESS</p><h2 id="supplier-workspace-title">Your assigned items</h2></div></div>
                     <div id="supplier-item-list" class="supplier-item-list"></div>
@@ -108,6 +111,11 @@
                     <button id="view-report-button" class="button button-light" type="button">View report <span aria-hidden="true">↗</span></button>
                     <button id="download-pdf-button" class="button button-light" type="button">Download PDF <span aria-hidden="true">↓</span></button>
                     <span id="project-status" class="project-status"></span>
+                </section>
+
+                <section class="project-insights-section" aria-labelledby="project-insights-title">
+                    <div class="insights-heading"><strong id="project-insights-title">Project insights</strong><button id="refresh-project-insights" class="button button-light" type="button">Generate</button></div>
+                    <div id="project-insights-content" class="insights-content" aria-live="polite"><p>Generate an AI overview of this project's spending.</p></div>
                 </section>
 
                 <div class="content-grid">
