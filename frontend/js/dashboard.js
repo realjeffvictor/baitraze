@@ -1,6 +1,6 @@
-const API_BASE = "https://baitraze.onrender.com";
+const API_BASE = window.BAITRAZE_API_URL || (location.hostname === "localhost" || location.hostname === "127.0.0.1" ? "http://127.0.0.1:8000" : "https://baitraze.onrender.com");
 const token = localStorage.getItem("token");
-const state = { projects: [], projectId: null, role: null, report: null, supplierItems: [], reportRequestId: 0, reportSearchTimer: null, toastTimer: null };
+const state = { projects: [], projectId: null, role: null, report: null, supplierItems: [], personalExpenses: [], editingPersonalExpenseId: null, reportRequestId: 0, reportSearchTimer: null, toastTimer: null };
 
 const elements = {
     emptyState: document.getElementById("empty-state"),
@@ -36,10 +36,12 @@ function formatCurrency(amount) {
 if (!token) {
     window.location.replace("index.html");
 } else {
+    document.querySelector('#personal-expense-form [name="spent_at"]').value = new Date().toISOString().slice(0, 10);
     bindEvents();
     loadProjects();
     loadInvitations();
     loadSupplierItems();
+    loadPersonalExpenses();
 }
 
 function bindEvents() {
@@ -86,9 +88,197 @@ function bindEvents() {
     document.getElementById("manage-access-button").addEventListener("click", openAccessDialog);
     document.getElementById("record-payment-button").addEventListener("click", openPaymentDialog);
     document.getElementById("print-report-button").addEventListener("click", () => window.print());
+    document.getElementById("personal-expense-form").addEventListener("submit", savePersonalExpense);
+    document.getElementById("personal-expense-list").addEventListener("click", deletePersonalExpense);
+    document.getElementById("personal-expense-list").addEventListener("click", editPersonalExpense);
+    document.getElementById("cancel-personal-expense-edit").addEventListener("click", cancelPersonalExpenseEdit);
+    document.getElementById("refresh-insights").addEventListener("click", loadSpendingInsights);
     document.querySelectorAll("[data-close-dialog]").forEach((button) => {
         button.addEventListener("click", () => document.getElementById(button.dataset.closeDialog).close());
     });
+}
+
+async function loadPersonalExpenses() {
+    try {
+        const [expenses, summary] = await Promise.all([
+            request("/personal-expenses"),
+            request("/personal-expenses/summary"),
+        ]);
+        renderPersonalExpenses(expenses, summary);
+    } catch (error) {
+        showToast(error.message);
+    }
+}
+
+function renderPersonalExpenses(expenses, summary) {
+    state.personalExpenses = expenses;
+    const count = document.getElementById("personal-expense-count");
+    const summaryElement = document.getElementById("personal-expense-summary");
+    const list = document.getElementById("personal-expense-list");
+    count.textContent = `${summary.count} ${summary.count === 1 ? "entry" : "entries"}`;
+    summaryElement.replaceChildren();
+    (summary.by_currency || []).forEach((currencySummary) => {
+        const line = document.createElement("p");
+        line.textContent = `${formatCurrencyFor(currencySummary.this_month, currencySummary.currency)} this month · ${formatCurrencyFor(currencySummary.total, currencySummary.currency)} total`;
+        summaryElement.append(line);
+    });
+    if (!summary.by_currency?.length) {
+        const emptySummary = document.createElement("p");
+        emptySummary.textContent = "No personal spending recorded yet.";
+        summaryElement.append(emptySummary);
+    }
+    list.replaceChildren();
+    if (!expenses.length) {
+        const empty = document.createElement("p");
+        empty.className = "list-empty";
+        empty.textContent = "Your personal entries will appear here.";
+        list.append(empty);
+        return;
+    }
+    expenses.slice(0, 8).forEach((expense) => {
+        const row = document.createElement("article");
+        row.className = "personal-expense-row";
+        const copy = document.createElement("div");
+        const title = document.createElement("strong");
+        title.textContent = expense.category;
+        const detail = document.createElement("span");
+        detail.textContent = `${expense.description || "Personal expense"} · ${new Date(expense.spent_at).toLocaleDateString()}`;
+        copy.append(title, detail);
+        const amount = document.createElement("strong");
+        amount.textContent = formatCurrencyFor(expense.amount, expense.currency);
+        const actions = document.createElement("div");
+        actions.className = "personal-expense-actions";
+        const edit = document.createElement("button");
+        edit.className = "personal-expense-edit";
+        edit.type = "button";
+        edit.dataset.editExpenseId = String(expense.id);
+        edit.setAttribute("aria-label", `Edit ${expense.category} expense`);
+        edit.title = "Edit expense";
+        edit.textContent = "Edit";
+        const remove = document.createElement("button");
+        remove.className = "personal-expense-delete";
+        remove.type = "button";
+        remove.dataset.expenseId = String(expense.id);
+        remove.setAttribute("aria-label", `Delete ${expense.category} expense`);
+        remove.title = "Delete expense";
+        remove.textContent = "×";
+        actions.append(edit, remove);
+        row.append(copy, amount, actions);
+        list.append(row);
+    });
+}
+
+async function savePersonalExpense(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const values = new FormData(form);
+    const submit = form.querySelector('[type="submit"]');
+    submit.disabled = true;
+    try {
+        await request(state.editingPersonalExpenseId
+            ? `/personal-expenses/${state.editingPersonalExpenseId}`
+            : "/personal-expenses", {
+            method: state.editingPersonalExpenseId ? "PUT" : "POST",
+            body: {
+                amount: values.get("amount"),
+                currency: values.get("currency"),
+                category: String(values.get("category")).trim(),
+                description: String(values.get("description")).trim() || null,
+                spent_at: `${values.get("spent_at")}T12:00:00`,
+            },
+        });
+        form.reset();
+        state.editingPersonalExpenseId = null;
+        document.getElementById("personal-expense-submit").textContent = "Add expense";
+        document.getElementById("cancel-personal-expense-edit").hidden = true;
+        form.elements.spent_at.value = new Date().toISOString().slice(0, 10);
+        showToast("Personal expense saved.");
+        await loadPersonalExpenses();
+    } catch (error) {
+        showToast(error.message);
+    } finally {
+        submit.disabled = false;
+    }
+}
+
+function editPersonalExpense(event) {
+    const button = event.target.closest("button[data-edit-expense-id]");
+    if (!button) return;
+    const expense = state.personalExpenses.find((item) => item.id === Number(button.dataset.editExpenseId));
+    if (!expense) return;
+    const form = document.getElementById("personal-expense-form");
+    state.editingPersonalExpenseId = expense.id;
+    form.elements.amount.value = expense.amount;
+    form.elements.currency.value = expense.currency;
+    form.elements.category.value = expense.category;
+    form.elements.description.value = expense.description || "";
+    form.elements.spent_at.value = expense.spent_at.slice(0, 10);
+    document.getElementById("personal-expense-submit").textContent = "Save changes";
+    document.getElementById("cancel-personal-expense-edit").hidden = false;
+    form.elements.amount.focus();
+}
+
+function cancelPersonalExpenseEdit() {
+    state.editingPersonalExpenseId = null;
+    const form = document.getElementById("personal-expense-form");
+    form.reset();
+    form.elements.spent_at.value = new Date().toISOString().slice(0, 10);
+    document.getElementById("personal-expense-submit").textContent = "Add expense";
+    document.getElementById("cancel-personal-expense-edit").hidden = true;
+}
+
+async function deletePersonalExpense(event) {
+    const button = event.target.closest("button[data-expense-id]");
+    if (!button) return;
+    try {
+        await request(`/personal-expenses/${button.dataset.expenseId}`, { method: "DELETE" });
+        showToast("Personal expense deleted.");
+        if (state.editingPersonalExpenseId === Number(button.dataset.expenseId)) cancelPersonalExpenseEdit();
+        await loadPersonalExpenses();
+    } catch (error) {
+        showToast(error.message);
+    }
+}
+
+async function loadSpendingInsights() {
+    const button = document.getElementById("refresh-insights");
+    const content = document.getElementById("insights-content");
+    button.disabled = true;
+    button.textContent = "Working...";
+    content.textContent = "Reviewing your spending...";
+    try {
+        const result = await request("/ai/insights");
+        content.replaceChildren();
+        (result.insights || []).forEach((insight) => {
+            const article = document.createElement("article");
+            const title = document.createElement("strong");
+            title.textContent = insight.title;
+            const detail = document.createElement("p");
+            detail.textContent = insight.detail;
+            const action = document.createElement("p");
+            action.textContent = insight.action;
+            article.append(title, detail, action);
+            content.append(article);
+        });
+        (result.recommendations || []).forEach((recommendation) => {
+            const article = document.createElement("article");
+            const title = document.createElement("strong");
+            title.textContent = `${recommendation.kind === "reading" ? "Read" : "Consider"}: ${recommendation.title}`;
+            const detail = document.createElement("p");
+            detail.textContent = recommendation.rationale;
+            article.append(title, detail);
+            content.append(article);
+        });
+        const summary = document.createElement("p");
+        summary.className = "insights-project-summary";
+        summary.textContent = result.project_summary;
+        content.append(summary);
+    } catch (error) {
+        content.textContent = error.message;
+    } finally {
+        button.disabled = false;
+        button.textContent = "Generate";
+    }
 }
 
 async function request(path, options = {}) {
