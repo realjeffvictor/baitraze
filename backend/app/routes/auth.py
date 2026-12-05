@@ -8,11 +8,13 @@ from datetime import datetime, timedelta
 from email.message import EmailMessage
 from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 
 from app.database.deps import get_db
+from app.auth.auth_bearer import get_current_user
 from app.models.user import User
 from app.models.password_reset import PasswordResetToken
 from app.schemas.user import PasswordResetComplete, PasswordResetRequest, UserCreate, UserLogin
@@ -80,25 +82,34 @@ def _send_password_reset_email(to_email: str, reset_url: str, settings):
 
 
 # ---------------- SIGNUP ----------------
-@router.post("/signup")
+@router.post("/signup", status_code=status.HTTP_201_CREATED)
 def signup(user: UserCreate, db: Session = Depends(get_db)):
     email = user.email.strip().lower()
+    name = user.name.strip()
+    if not name:
+        raise HTTPException(status_code=422, detail="Name is required")
+    if len(user.password.encode("utf-8")) > 72:
+        raise HTTPException(status_code=422, detail="Password must be 72 bytes or fewer.")
 
     # check if user exists
     existing_user = db.query(User).filter(func.lower(User.email) == email).first()
 
     if existing_user:
-        raise HTTPException(status_code=400, detail="Email already registered")
+        raise HTTPException(status_code=409, detail="Email already registered")
 
     # create user
     new_user = User(
-        name=user.name,
+        name=name,
         email=email,
         password=hash_password(user.password)
     )
 
     db.add(new_user)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError as error:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Email already registered") from error
     db.refresh(new_user)
 
     return {
@@ -119,10 +130,10 @@ def login(user: UserLogin, db: Session = Depends(get_db)):
     db_user = db.query(User).filter(func.lower(User.email) == email).first()
 
     if not db_user:
-        raise HTTPException(status_code=400, detail="Invalid credentials")
+        raise HTTPException(status_code=401, detail="Invalid credentials")
 
     if not verify_password(user.password, db_user.password):
-        raise HTTPException(status_code=400, detail="Invalid credentials")
+        raise HTTPException(status_code=401, detail="Invalid credentials")
 
     token = create_access_token(
         data={
@@ -140,6 +151,17 @@ def login(user: UserLogin, db: Session = Depends(get_db)):
             "email": db_user.email
         }
     }
+
+
+@router.get("/me")
+def get_session_user(
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    db_user = db.query(User).filter(User.id == current_user["user_id"]).first()
+    if not db_user:
+        raise HTTPException(status_code=401, detail="User not found")
+    return {"id": db_user.id, "name": db_user.name, "email": db_user.email}
 
 
 @router.post("/forgot-password")
