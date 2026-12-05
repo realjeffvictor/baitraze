@@ -60,6 +60,30 @@
                 <div id="invitation-list" class="invitation-list"></div>
             </section>
 
+            <section class="personal-spending" aria-labelledby="personal-spending-title">
+                <div class="section-heading">
+                    <div><p class="eyebrow">YOUR MONEY</p><h2 id="personal-spending-title">Personal spending</h2></div>
+                    <span id="personal-expense-count" class="count-label">0 entries</span>
+                </div>
+                <form id="personal-expense-form" class="personal-expense-form">
+                    <label>Amount<input name="amount" type="number" min="0.01" step="0.01" placeholder="0.00" required></label>
+                    <label>Currency<select name="currency"><option>USD</option><option>NGN</option><option>GBP</option><option>EUR</option><option>JPY</option><option>CNY</option></select></label>
+                    <label>Category<input name="category" maxlength="80" placeholder="e.g. Groceries" required></label>
+                    <label>Date<input name="spent_at" type="date" required></label>
+                    <label class="personal-description">Note<input name="description" maxlength="240" placeholder="Optional"></label>
+                    <button id="personal-expense-submit" class="button button-primary" type="submit">Add expense</button>
+                    <button id="cancel-personal-expense-edit" class="button button-light" type="button" hidden>Cancel edit</button>
+                </form>
+                <div id="personal-expense-summary" class="personal-expense-summary" aria-live="polite"></div>
+                <div class="personal-spending-lower">
+                    <div id="personal-expense-list" class="personal-expense-list" aria-live="polite"></div>
+                    <aside class="insights-panel">
+                        <div class="insights-heading"><strong>Spending insights</strong><button id="refresh-insights" class="button button-light" type="button">Generate</button></div>
+                        <div id="insights-content" class="insights-content" aria-live="polite"><p>Add spending records, then generate an overview.</p></div>
+                    </aside>
+                </div>
+            </section>
+
             <div id="workspace-content" class="workspace-content" hidden>
                 <section id="supplier-workspace" class="supplier-workspace" aria-labelledby="supplier-workspace-title" hidden>
                     <div class="section-heading"><div><p class="eyebrow">SUPPLIER ACCESS</p><h2 id="supplier-workspace-title">Your assigned items</h2></div></div>
