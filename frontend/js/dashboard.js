@@ -50,6 +50,10 @@ function bindEvents() {
         localStorage.removeItem("activeProjectId");
         window.location.replace("index.html");
     });
+    document.getElementById("projects-nav-link").addEventListener("click", () => setActiveView("projects"));
+    document.getElementById("personal-nav-link").addEventListener("click", () => setActiveView("personal"));
+    window.addEventListener("hashchange", () => setActiveView(location.hash === "#personal-spending" ? "personal" : "projects"));
+    setActiveView(location.hash === "#personal-spending" ? "personal" : "projects");
     ["sidebar-create-project", "top-create-project", "empty-create-project"].forEach((id) => {
         document.getElementById(id).addEventListener("click", () => document.getElementById("project-dialog").showModal());
     });
@@ -92,7 +96,8 @@ function bindEvents() {
     document.getElementById("personal-expense-list").addEventListener("click", deletePersonalExpense);
     document.getElementById("personal-expense-list").addEventListener("click", editPersonalExpense);
     document.getElementById("cancel-personal-expense-edit").addEventListener("click", cancelPersonalExpenseEdit);
-    document.getElementById("refresh-insights").addEventListener("click", loadSpendingInsights);
+    document.getElementById("refresh-personal-insights").addEventListener("click", () => loadSpendingInsights("personal"));
+    document.getElementById("refresh-project-insights").addEventListener("click", () => loadSpendingInsights("project"));
     document.querySelectorAll("[data-close-dialog]").forEach((button) => {
         button.addEventListener("click", () => document.getElementById(button.dataset.closeDialog).close());
     });
@@ -240,45 +245,85 @@ async function deletePersonalExpense(event) {
     }
 }
 
-async function loadSpendingInsights() {
-    const button = document.getElementById("refresh-insights");
-    const content = document.getElementById("insights-content");
+function setActiveView(view) {
+    const isPersonal = view === "personal";
+    const projectsLink = document.getElementById("projects-nav-link");
+    const personalLink = document.getElementById("personal-nav-link");
+    document.getElementById("overview").dataset.view = isPersonal ? "personal" : "projects";
+    document.getElementById("personal-spending-page").hidden = !isPersonal;
+    document.getElementById("page-title").textContent = isPersonal ? "Personal spending" : "Projects";
+    projectsLink.classList.toggle("is-active", !isPersonal);
+    personalLink.classList.toggle("is-active", isPersonal);
+    if (isPersonal) {
+        projectsLink.removeAttribute("aria-current");
+        personalLink.setAttribute("aria-current", "page");
+    } else {
+        personalLink.removeAttribute("aria-current");
+        projectsLink.setAttribute("aria-current", "page");
+    }
+    document.querySelectorAll(".project-create-control").forEach((control) => {
+        control.hidden = isPersonal || (Boolean(state.projectId) && state.role !== "owner");
+    });
+    const expectedHash = isPersonal ? "#personal-spending" : "#projects";
+    if (location.hash !== expectedHash) history.replaceState(null, "", expectedHash);
+}
+
+async function loadSpendingInsights(scope) {
+    const isProject = scope === "project";
+    const project = isProject ? activeProject() : null;
+    if (isProject && !project) return showToast("Select a project to generate its insights.");
+    const button = document.getElementById(isProject ? "refresh-project-insights" : "refresh-personal-insights");
+    const content = document.getElementById(isProject ? "project-insights-content" : "personal-insights-content");
     button.disabled = true;
     button.textContent = "Working...";
     content.textContent = "Reviewing your spending...";
     try {
-        const result = await request("/ai/insights");
-        content.replaceChildren();
-        (result.insights || []).forEach((insight) => {
-            const article = document.createElement("article");
-            const title = document.createElement("strong");
-            title.textContent = insight.title;
-            const detail = document.createElement("p");
-            detail.textContent = insight.detail;
-            const action = document.createElement("p");
-            action.textContent = insight.action;
-            article.append(title, detail, action);
-            content.append(article);
-        });
-        (result.recommendations || []).forEach((recommendation) => {
-            const article = document.createElement("article");
-            const title = document.createElement("strong");
-            title.textContent = `${recommendation.kind === "reading" ? "Read" : "Consider"}: ${recommendation.title}`;
-            const detail = document.createElement("p");
-            detail.textContent = recommendation.rationale;
-            article.append(title, detail);
-            content.append(article);
-        });
-        const summary = document.createElement("p");
-        summary.className = "insights-project-summary";
-        summary.textContent = result.project_summary;
-        content.append(summary);
+        const params = new URLSearchParams({ scope });
+        if (project) params.set("project_id", String(project.id));
+        const result = await request(`/ai/insights?${params}`);
+        renderInsights(content, result);
     } catch (error) {
         content.textContent = error.message;
     } finally {
         button.disabled = false;
         button.textContent = "Generate";
     }
+}
+
+function renderInsights(content, result) {
+    content.replaceChildren();
+    (result.insights || []).forEach((insight) => {
+        const article = document.createElement("article");
+        const title = document.createElement("strong");
+        title.textContent = insight.title;
+        const detail = document.createElement("p");
+        detail.textContent = insight.detail;
+        const action = document.createElement("p");
+        action.textContent = insight.action;
+        article.append(title, detail, action);
+        content.append(article);
+    });
+    (result.recommendations || []).forEach((recommendation) => {
+        const article = document.createElement("article");
+        const title = document.createElement("strong");
+        title.textContent = `${recommendation.kind === "reading" ? "Read" : "Consider"}: ${recommendation.title}`;
+        const detail = document.createElement("p");
+        detail.textContent = recommendation.rationale;
+        article.append(title, detail);
+        content.append(article);
+    });
+    const summary = document.createElement("p");
+    summary.className = "insights-project-summary";
+    summary.textContent = result.project_summary;
+    content.append(summary);
+}
+
+function resetProjectInsights() {
+    const content = document.getElementById("project-insights-content");
+    content.replaceChildren();
+    const message = document.createElement("p");
+    message.textContent = "Generate an AI overview of this project's spending.";
+    content.append(message);
 }
 
 async function request(path, options = {}) {
@@ -375,6 +420,8 @@ function selectProject(projectId) {
     localStorage.setItem("activeProjectId", String(projectId));
     renderProjectNavigation();
     renderProjectPicker();
+    setActiveView("projects");
+    resetProjectInsights();
     loadReportData();
 }
 
@@ -385,7 +432,9 @@ function activeProject() {
 function applyRoleControls() {
     const isOwner = state.role === "owner";
     document.querySelectorAll(".owner-only").forEach((control) => { control.hidden = !isOwner; });
-    document.querySelectorAll(".project-create-control").forEach((control) => { control.hidden = Boolean(state.projectId) && !isOwner; });
+    document.querySelectorAll(".project-create-control").forEach((control) => {
+        control.hidden = location.hash === "#personal-spending" || (Boolean(state.projectId) && !isOwner);
+    });
     document.getElementById("add-expense-button").hidden = !isOwner;
     elements.supplierWorkspace.hidden = !state.projects.some((project) => project.role === "supplier");
 }
