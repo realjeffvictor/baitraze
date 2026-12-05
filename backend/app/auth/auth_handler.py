@@ -1,11 +1,12 @@
 from datetime import datetime, timedelta
+import os
 from jose import JWTError, jwt
 from passlib.context import CryptContext
 
 # ---------------- CONFIG ----------------
-SECRET_KEY = "super-secret-key-change-this"
+SECRET_KEY = os.getenv("JWT_SECRET_KEY", "local-development-only-change-me")
 ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24  # 1 day
+ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("JWT_ACCESS_TOKEN_EXPIRE_MINUTES", str(60 * 24 * 30)))
 
 # ---------------- PASSWORD HASHING ----------------
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
